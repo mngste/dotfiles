@@ -1,7 +1,7 @@
 # dotfiles
 
 Mes fichiers de configuration, gérés avec [chezmoi](https://www.chezmoi.io/).
-Testés sur **Fedora** et **Arch Linux** (bureau niri + noctalia), utilisables aussi sur des serveurs **Debian/Ubuntu**.
+Testés sur **Fedora** (Sway), **Arch Linux** (bureau niri + noctalia) et **Ubuntu** (bureau GNOME), utilisables aussi sur des serveurs **Debian/Ubuntu**.
 
 Thème partout : **Tokyo Night** · police : **JetBrainsMono Nerd Font**.
 
@@ -59,7 +59,7 @@ Fonds d'écran Tokyo Night dans [`assets/`](assets/). Sous Sway, `~/.local/share
 | Alias | Commande |
 |---|---|
 | `h`, `fh` | helix, helix sur un fichier choisi avec fzf |
-| `update`, `install`, `remove`, `search` | dnf (Fedora) ou yay (Arch) |
+| `update`, `install`, `remove`, `search` | dnf (Fedora), yay (Arch) ou apt (Debian/Ubuntu) |
 | `y` | yazi (reste dans le dossier quitté) |
 | `ll`, `la`, `tree` | eza |
 | `g`, `gs`, `gc`, `gp`, `lg` | git, lazygit |
@@ -117,19 +117,20 @@ Lancés automatiquement par `chezmoi apply` (dans `.chezmoiscripts/`), seulement
 | Script | Fedora | Arch | Debian/Ubuntu |
 |---|---|---|---|
 | `000` paquets de base (git, fzf, fd, ripgrep, bat, btop, zoxide, zsh…) | ✅ dnf | ✅ pacman | ✅ apt |
-| `000` bureau : Sway + Thunar et archives (Fedora), niri + waybar/fuzzel/mako (Arch), gimp | sauf headless | sauf headless | sauf headless |
-| `002` kitty + helix (+ LSP sur machine perso) | ✅ | ✅ | helix seul |
-| `003` starship | ✅ | ✅ | |
-| `004` yazi | ✅ | ✅ | |
+| `000` bureau : Sway + Thunar et archives (Fedora), niri + waybar/fuzzel/mako (Arch), GNOME Tweaks + prérequis Citrix (Ubuntu), gimp | sauf headless | sauf headless | sauf headless |
+| `002` kitty + helix (+ LSP sur machine perso) | ✅ | ✅ | ✅ (kitty sauf headless) |
+| `003` starship | ✅ | ✅ | Ubuntu |
+| `004` yazi | ✅ | ✅ | Ubuntu (binaire GitHub) |
 | `005` nb | perso | perso | perso |
 | `006` yay (AUR) | | ✅ | |
-| `007` curseurs Bibata | sauf headless | sauf headless | |
+| `007` curseurs Bibata | sauf headless | sauf headless | Ubuntu, sauf headless |
 | `008` navigateur Helium | sauf headless | | |
 | après : zsh comme shell par défaut | sauf ephemeral | sauf ephemeral | sauf ephemeral |
 | `009` cliphist (dépôts Fedora, sinon COPR) | sauf headless | | |
-| `010` navigateur Brave (dépôt officiel / AUR `brave-bin`) | sauf headless | sauf headless | |
+| `010` navigateur Brave (dépôt officiel / AUR `brave-bin`) | sauf headless | sauf headless | Ubuntu, sauf headless |
 | après : applis KDE du démarrage (Xwayland Video Bridge) réservées à Plasma | sauf headless | | |
-| après : polices JetBrains Mono (Nerd Font) | perso, sauf headless | perso, sauf headless | |
+| après : polices JetBrains Mono (Nerd Font) | perso, sauf headless | perso, sauf headless | Ubuntu : perso, sauf headless |
+| après `011` : réglages GNOME (thème sombre, police, curseur, clavier, raccourcis) | | | Ubuntu, sauf headless |
 
 Sur les machines **headless**, ni kitty ni le bureau ne sont installés, et les configs de bureau (niri, sway, waybar, fuzzel, mako…) ne sont pas déposées.
 
@@ -139,7 +140,7 @@ Définis dans `.chezmoi.toml.tmpl`, utilisables dans les templates (`{{ .persona
 
 | Variable | Signification | Détermination |
 |---|---|---|
-| `personal` | Machine perso (polices, nb, LSP…) | hostname reconnu |
+| `personal` | Machine perso (polices, nb, LSP…) | hostname reconnu, sinon question au premier lancement |
 | `work` | Machine de travail | hostname reconnu |
 | `headless` | Pas d'écran (pas de kitty, xclip…) | question au premier lancement |
 | `ephemeral` | VM / conteneur (pas de `chsh`) | question, ou auto (Codespaces, conteneurs, utilisateurs `root`/`debian`/`ubuntu`/`vagrant`) |
@@ -191,6 +192,28 @@ Un fichier qui porte le même nom qu'un fichier de `/usr/share/sway/config.d/` l
 | `Super+Alt+Shift+←/→` | Envoyer l'espace de travail sur l'écran de gauche / droite |
 
 Pour vérifier : `sway -C 2>&1 | grep -i error` (le code retour ne suffit pas). `swaymsg reload` recharge Sway, `pkill -SIGUSR2 waybar` recharge la barre. Les lignes `exec` (waybar, swayidle) ne sont relancées qu'à la reconnexion.
+
+### Ubuntu : bureau GNOME (+ Citrix)
+
+Installer **Ubuntu 26.04 LTS** (bureau GNOME par défaut), puis la commande d'installation habituelle. Le script `011` règle GNOME pour retrouver les habitudes de Sway :
+
+| Raccourci | Action |
+|---|---|
+| `Super+Entrée` | kitty |
+| `Super+1…9` / `Super+Shift+1…9` | Aller sur l'espace 1…9 / y envoyer la fenêtre (9 espaces fixes) |
+| `Super+Q` | Fermer la fenêtre |
+| `Super+E` / `Super+B` | Fichiers / navigateur |
+
+Clavier us / us-intl, Caps Lock = Ctrl, thème sombre, curseur Bibata, fond d'écran Tokyo Night. Pour du tiling, installer une extension (Tiling Shell ou Forge) depuis le **Gestionnaire d'extensions**.
+
+**Citrix Workspace** (supporté officiellement sur Ubuntu 26.04, redirection USB comprise) : les prérequis sont installés par le script `000`. Télécharger le `.deb` « Debian/Ubuntu » (x86_64) sur citrix.com, puis :
+
+```sh
+sudo apt install ./icaclient_*_amd64.deb
+```
+
+- USB : règles dans `/opt/Citrix/ICAClient/usb.conf` ; brancher le périphérique quand la fenêtre Citrix a le focus (ou `DesktopApplianceMode=True` dans `~/.ICAClient/wfclient.ini`). La redirection doit aussi être autorisée côté serveur.
+- Erreur SSL au lancement : copier le certificat racine de l'entreprise dans `/opt/Citrix/ICAClient/keystore/cacerts/`, puis `sudo /opt/Citrix/ICAClient/util/ctx_rehash`.
 
 ### Arch : bureau niri + noctalia
 

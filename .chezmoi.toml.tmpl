@@ -34,6 +34,9 @@
 {{-   else if stdinIsATTY -}}
 {{-     $headless = promptBoolOnce . "headless" "headless" -}}
 {{-     $ephemeral = promptBoolOnce . "ephemeral" "ephemeral" -}}
+{{-     if not (or $headless $ephemeral) -}}
+{{-       $personal = promptBoolOnce . "personal" "personal" -}}
+{{-     end -}}
 {{-   else -}}
 {{-     $ephemeral = true -}}
 {{-     $headless = true -}}

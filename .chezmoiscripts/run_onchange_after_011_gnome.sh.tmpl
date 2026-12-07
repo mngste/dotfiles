@@ -1,0 +1,48 @@
+{{- if and (eq .osid "linux-ubuntu") (not .headless) -}}
+#!/bin/sh
+set -eu
+
+# Réglages GNOME (Ubuntu) : thème sombre, police, curseur, clavier, raccourcis.
+# Relancé seulement quand ce fichier change ; les réglages faits à la main
+# dans GNOME entre-temps sont conservés jusque-là.
+command -v gsettings >/dev/null 2>&1 || exit 0
+
+# Apparence
+gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
+gsettings set org.gnome.desktop.interface monospace-font-name 'JetBrainsMono Nerd Font 11'
+if [ -d "$HOME/.local/share/icons/Bibata-Modern-Classic" ]; then
+    gsettings set org.gnome.desktop.interface cursor-theme 'Bibata-Modern-Classic'
+    gsettings set org.gnome.desktop.interface cursor-size 24
+fi
+gsettings set org.gnome.desktop.background picture-uri-dark "file://$HOME/.local/share/backgrounds/wallpaper.jpg"
+gsettings set org.gnome.desktop.background picture-uri "file://$HOME/.local/share/backgrounds/wallpaper.jpg"
+
+# Clavier comme sous Sway : us / us-intl, Caps Lock = Ctrl
+gsettings set org.gnome.desktop.input-sources sources "[('xkb', 'us'), ('xkb', 'us+intl')]"
+gsettings set org.gnome.desktop.input-sources xkb-options "['ctrl:nocaps']"
+
+# Raccourcis repris de Sway/niri
+gsettings set org.gnome.desktop.wm.keybindings close "['<Super>q']"
+gsettings set org.gnome.settings-daemon.plugins.media-keys home "['<Super>e']"
+gsettings set org.gnome.settings-daemon.plugins.media-keys www "['<Super>b']"
+for i in 1 2 3 4 5 6 7 8 9; do
+    # Super+N : aller sur l'espace N ; Super+Shift+N : y envoyer la fenêtre
+    gsettings set org.gnome.shell.keybindings "switch-to-application-$i" "[]"
+    gsettings set org.gnome.desktop.wm.keybindings "switch-to-workspace-$i" "['<Super>$i']"
+    gsettings set org.gnome.desktop.wm.keybindings "move-to-workspace-$i" "['<Super><Shift>$i']"
+done
+gsettings set org.gnome.mutter dynamic-workspaces false
+gsettings set org.gnome.desktop.wm.preferences num-workspaces 9
+
+# Super+Entrée : kitty
+base=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/kitty/
+gsettings set org.gnome.settings-daemon.plugins.media-keys custom-keybindings "['$base']"
+gsettings set "org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:$base" name 'kitty'
+gsettings set "org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:$base" command 'kitty'
+gsettings set "org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:$base" binding '<Super>Return'
+
+# kitty comme terminal par défaut (Ctrl+Alt+T, « Ouvrir dans un terminal »)
+if command -v kitty >/dev/null 2>&1; then
+    sudo update-alternatives --set x-terminal-emulator "$(command -v kitty)" 2>/dev/null || true
+fi
+{{ end -}}

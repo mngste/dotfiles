@@ -12,5 +12,18 @@ set -eu
 
 yay -S --needed --noconfirm bibata-cursor-theme-bin
 
+{{   else if eq .osid "linux-ubuntu" -}}
+#!/bin/sh
+set -eu
+
+# Pas de paquet Ubuntu : archive de la dernière release, dans ~/.local/share/icons
+# (le thème est choisi par le script 011, réglages GNOME)
+icons="$HOME/.local/share/icons"
+if [ ! -d "$icons/Bibata-Modern-Classic" ]; then
+    mkdir -p "$icons"
+    curl -fsSL https://github.com/ful1e5/Bibata_Cursor/releases/latest/download/Bibata-Modern-Classic.tar.xz \
+        | tar -xJ -C "$icons"
+fi
+
 {{   end -}}
 {{ end -}}

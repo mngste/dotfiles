@@ -1,9 +1,13 @@
 {{- if and .personal (not .headless) -}}
-{{-   if eq .osid "linux-fedora" -}}
+{{-   if eq .osid "linux-fedora" "linux-ubuntu" -}}
 #!/bin/sh
 set -eu
 
+{{ if eq .osid "linux-fedora" -}}
 sudo dnf install -y jetbrains-mono-fonts
+{{- else -}}
+sudo apt-get install -y fonts-jetbrains-mono
+{{- end }}
 
 # JetBrains Mono Nerd Font : pas de paquet Fedora, archive de la dernière release
 echo "Installation de JetBrainsMono Nerd Font"
