@@ -68,7 +68,7 @@ function y() {
 # =========================================================
 
 # Initialize zoxide - starship - ssh-agent
-# (starship n'est pas installé sur Debian/Ubuntu : prompt par défaut)
+# (starship n'est pas installé sur les serveurs Debian : prompt par défaut)
 (( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
 (( $+commands[starship] )) && eval "$(starship init zsh)"
 
@@ -195,9 +195,21 @@ elif (( $+commands[dnf] )); then       # Fedora
   alias info='dnf info'
   alias installed='dnf repoquery --userinstalled'
   alias orphans='dnf repoquery --unneeded'
+elif (( $+commands[apt] )); then       # Debian / Ubuntu
+  alias update='sudo apt update && sudo apt full-upgrade'
+  alias install='sudo apt install'
+  alias remove='sudo apt remove'
+  alias search='apt search'
+  alias info='apt show'
+  alias installed='apt-mark showmanual'
+  alias orphans='apt autoremove --dry-run'
 fi
 # Clean cache
-alias cleanup='yay -Sc && yay -Rns $(pacman -Qtdq) 2>/dev/null'
+if (( $+commands[yay] )); then
+  alias cleanup='yay -Sc && yay -Rns $(pacman -Qtdq) 2>/dev/null'
+elif (( $+commands[apt] )); then
+  alias cleanup='sudo apt autoremove --purge && sudo apt clean'
+fi
 
 # gcap: commit all and push
 gcap() {

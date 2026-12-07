@@ -14,6 +14,16 @@ assets
 .local/bin/capture
 .local/bin/presse-papiers
 .local/share/backgrounds
+{{ else if eq .osid "linux-ubuntu" }}
+# Ubuntu : bureau GNOME, pas de niri ni de Sway
+# (le fond d'écran reste : le script 011 le règle dans GNOME)
+.config/niri
+.config/sway
+.config/fuzzel
+.config/waybar
+.config/mako
+.local/bin/capture
+.local/bin/presse-papiers
 {{ else if ne .osid "linux-fedora" }}
 # Sway : seulement sur Fedora (s'appuie sur sway-config-fedora)
 .config/sway

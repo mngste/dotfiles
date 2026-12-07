@@ -17,5 +17,19 @@ set -eu
 # Brave : paquet AUR (binaire officiel repackagé)
 yay -S --needed --noconfirm brave-bin
 
+{{   else if eq .osid "linux-ubuntu" -}}
+#!/bin/sh
+set -eu
+
+# Brave : dépôt apt officiel
+if [ ! -f /etc/apt/sources.list.d/brave-browser-release.sources ]; then
+    sudo curl -fsSLo /usr/share/keyrings/brave-browser-archive-keyring.gpg \
+        https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg
+    sudo curl -fsSLo /etc/apt/sources.list.d/brave-browser-release.sources \
+        https://brave-browser-apt-release.s3.brave.com/brave-browser.sources
+    sudo apt-get update
+fi
+sudo apt-get install -y brave-browser
+
 {{   end -}}
 {{ end -}}

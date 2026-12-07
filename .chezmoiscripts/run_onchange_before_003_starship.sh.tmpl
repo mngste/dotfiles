@@ -11,4 +11,15 @@ set -eu
 
 sudo pacman -S --needed --noconfirm starship
 
+{{ else if eq .osid "linux-ubuntu" -}}
+#!/bin/sh
+set -eu
+
+# Paquet officiel s'il existe, sinon l'installeur de starship.rs
+if apt-cache show starship >/dev/null 2>&1; then
+    sudo apt-get install -y starship
+elif ! command -v starship >/dev/null 2>&1; then
+    curl -fsSL https://starship.rs/install.sh | sudo sh -s -- -y -b /usr/local/bin
+fi
+
 {{ end -}}

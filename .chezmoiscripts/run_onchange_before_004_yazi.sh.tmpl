@@ -12,4 +12,21 @@ set -eu
 
 sudo pacman -S --needed --noconfirm yazi ffmpeg 7zip poppler resvg imagemagick
 
+{{ else if eq .osid "linux-ubuntu" -}}
+#!/bin/sh
+set -eu
+
+# Aperçus (vidéo, archives, PDF, images)
+sudo apt-get install -y ffmpeg 7zip poppler-utils imagemagick
+# yazi n'est pas dans les dépôts Ubuntu : binaire de la dernière release GitHub
+if ! command -v yazi >/dev/null 2>&1; then
+    tmp="$(mktemp -d)"
+    curl -fsSL -o "$tmp/yazi.zip" \
+        https://github.com/sxyazi/yazi/releases/latest/download/yazi-x86_64-unknown-linux-gnu.zip
+    unzip -q "$tmp/yazi.zip" -d "$tmp"
+    sudo install -m 755 "$tmp"/yazi-x86_64-unknown-linux-gnu/yazi \
+        "$tmp"/yazi-x86_64-unknown-linux-gnu/ya /usr/local/bin/
+    rm -rf "$tmp"
+fi
+
 {{ end -}}

@@ -80,6 +80,21 @@
          "firefox"
          "obs-studio"
        ) -}}
+{{   else if eq .osid "linux-ubuntu" -}}
+{{/*   Bureau GNOME (celui d'Ubuntu, déjà installé) : réglages et extensions.
+       dbus-x11, gnome-keyring, libsecret-1-0, net-tools : prérequis de
+       Citrix Workspace app sur Ubuntu 26.04 (le .deb s'installe à la main, voir README)
+       wl-clipboard, jq : presse-papiers et scripts */ -}}
+{{     $packages = concat $packages (list
+         "gnome-tweaks"
+         "gnome-shell-extension-manager"
+         "wl-clipboard"
+         "syncthing"
+         "dbus-x11"
+         "gnome-keyring"
+         "libsecret-1-0"
+         "net-tools"
+       ) -}}
 {{   end -}}
 {{ end -}}
 
