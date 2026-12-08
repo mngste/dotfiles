@@ -1,0 +1,31 @@
+#!/bin/sh
+# État de la batterie : usure (capacité actuelle / d'origine), charge, seuils,
+# et profil d'énergie actif. Pour comparer avant / après un réglage.
+set -eu
+
+for bat in /sys/class/power_supply/BAT*; do
+    [ -d "$bat" ] || { echo "Pas de batterie détectée."; exit 0; }
+    nom="$(basename "$bat")"
+    lire() { cat "$bat/$1" 2>/dev/null || true; }
+
+    plein="$(lire energy_full)"; origine="$(lire energy_full_design)"
+    [ -n "$plein" ] || { plein="$(lire charge_full)"; origine="$(lire charge_full_design)"; }
+
+    echo "$nom : $(lire manufacturer) $(lire model_name)"
+    echo "  état        : $(lire status), $(lire capacity) %"
+    if [ -n "$plein" ] && [ -n "$origine" ] && [ "$origine" -gt 0 ]; then
+        echo "  santé       : $((plein * 100 / origine)) % de la capacité d'origine"
+    fi
+    cycles="$(lire cycle_count)"
+    [ -n "$cycles" ] && [ "$cycles" != 0 ] && echo "  cycles      : $cycles"
+    debut="$(lire charge_control_start_threshold)"; fin="$(lire charge_control_end_threshold)"
+    [ -n "$fin" ] && echo "  seuils      : charge de ${debut:-?} % à $fin %"
+    puissance="$(lire power_now)"
+    if [ -n "$puissance" ] && [ "$(lire status)" = Discharging ]; then
+        echo "  consommation: $((puissance / 1000000)) W"
+    fi
+done
+
+if command -v powerprofilesctl >/dev/null 2>&1; then
+    echo "Profil d'énergie : $(powerprofilesctl get)  (changer : powerprofilesctl set power-saver|balanced|performance)"
+fi

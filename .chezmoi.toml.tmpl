@@ -3,6 +3,7 @@
 {{- $work := false -}}{{/* true if this machine is a work machine */}}
 {{- $headless := false -}}{{/* true if this machine does not have a screen and keyboard */}}
 {{- $personal := false -}}{{/* true if this machine should have personal secrets */}}
+{{- $laptop := false -}}{{/* true if this machine runs on battery (portable) */}}
 {{- "" -}}
 
 {{- $osID := .chezmoi.os -}}
@@ -43,6 +44,17 @@
 {{-   end -}}
 {{- end -}}
 
+{{/* portable : type de châssis DMI (8 portable, 9 laptop, 10 notebook, 14 sub-notebook,
+     30 tablette, 31 convertible, 32 détachable), sinon présence d'une batterie */}}
+{{- if and (eq .chezmoi.os "linux") (not $ephemeral) -}}
+{{-   $chassis := output "sh" "-c" "cat /sys/class/dmi/id/chassis_type 2>/dev/null || true" | trim -}}
+{{-   if has $chassis (list "8" "9" "10" "14" "30" "31" "32") -}}
+{{-     $laptop = true -}}
+{{-   else if ne (output "sh" "-c" "ls -d /sys/class/power_supply/BAT* 2>/dev/null || true" | trim) "" -}}
+{{-     $laptop = true -}}
+{{-   end -}}
+{{- end -}}
+
 {{- $name := "mngste" -}}
 {{- $email := "admin@kubezi.com" -}}
 {{- if $work -}}
@@ -59,6 +71,7 @@ sourceDir = {{ .chezmoi.sourceDir | quote }}
     headless = {{ $headless }}
     hostname = {{ $hostname | quote }}
     personal = {{ $personal }}
+    laptop = {{ $laptop }}
     osid = {{ $osID | quote }}
 
 {{- if lookPath "podman" }}

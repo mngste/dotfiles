@@ -32,3 +32,8 @@ assets
 .local/bin/presse-papiers
 .local/share/backgrounds
 {{ end }}
+
+{{ if not .laptop }}
+# Batterie : seulement sur les portables
+.local/bin/batterie
+{{ end }}
