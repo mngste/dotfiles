@@ -29,8 +29,8 @@
 {{- if not $ephemeral -}}
 {{-   if eq $hostname "thinkpad" -}}
 {{-     $personal = true -}}
-{{-   else if eq $hostname "PO25-0033" -}}
-{{-     $work = true -}}
+{{-   else if eq $hostname "thinkcenter" -}}
+{{-     $personal = true -}}
 {{-   else if stdinIsATTY -}}
 {{-     $headless = promptBoolOnce . "headless" "headless" -}}
 {{-     $ephemeral = promptBoolOnce . "ephemeral" "ephemeral" -}}
