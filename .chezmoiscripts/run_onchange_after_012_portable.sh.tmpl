@@ -1,0 +1,54 @@
+{{- if and .laptop (not .headless) (eq .osid "linux-ubuntu" "linux-fedora") -}}
+#!/bin/sh
+set -eu
+
+# Portable : gestion d'énergie et firmware (Ubuntu et Fedora).
+# On garde le démon de profils d'énergie de la distro (power-profiles-daemon sur
+# Ubuntu, tuned-ppd sur Fedora) : GNOME le pilote depuis le menu batterie, et
+# `powerprofilesctl` partout. TLP n'est pas installé : il se bat avec eux pour
+# les mêmes réglages du noyau.
+
+intel=false
+grep -q GenuineIntel /proc/cpuinfo && intel=true
+
+# powertop : voir ce qui consomme ; fwupd : mises à jour BIOS/firmware (LVFS)
+# thermald : évite qu'un CPU Intel chauffe puis bride (inutile sur AMD)
+paquets="powertop fwupd"
+[ "$intel" = true ] && paquets="$paquets thermald"
+
+{{ if eq .osid "linux-ubuntu" -}}
+if dpkg -s tlp >/dev/null 2>&1; then
+    echo "Attention : TLP est installé et entre en conflit avec power-profiles-daemon (sudo apt remove tlp)." >&2
+fi
+# shellcheck disable=SC2086 # liste de paquets, découpage voulu
+sudo apt-get install -y $paquets power-profiles-daemon
+{{- else -}}
+if rpm -q tlp >/dev/null 2>&1; then
+    echo "Attention : TLP est installé et entre en conflit avec tuned-ppd (sudo dnf remove tlp)." >&2
+fi
+# shellcheck disable=SC2086 # liste de paquets, découpage voulu
+sudo dnf install -y $paquets
+# Démon de profils : tuned-ppd sur Fedora (déjà là sur la plupart des spins)
+command -v powerprofilesctl >/dev/null 2>&1 || sudo dnf install -y tuned-ppd
+{{- end }}
+
+if [ "$intel" = true ]; then
+    sudo systemctl enable --now thermald
+fi
+
+{{ if eq .osid "linux-ubuntu" -}}
+# GNOME : pourcentage dans la barre, mode économie automatique quand la batterie est faible
+if command -v gsettings >/dev/null 2>&1; then
+    gsettings set org.gnome.desktop.interface show-battery-percentage true
+    gsettings set org.gnome.settings-daemon.plugins.power power-saver-profile-on-low-battery true
+fi
+{{- end }}
+
+# Firmware : on affiche seulement ce qui est disponible. L'installation reste
+# manuelle (`fwupdmgr update`) car elle redémarre la machine.
+echo "Mises à jour de firmware disponibles :"
+sudo fwupdmgr refresh --force >/dev/null 2>&1 || true
+fwupdmgr get-updates --assume-yes 2>/dev/null || echo "  aucune"
+
+"$HOME/.local/bin/batterie" || true
+{{ end -}}
