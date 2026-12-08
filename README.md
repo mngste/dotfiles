@@ -131,6 +131,7 @@ Lancés automatiquement par `chezmoi apply` (dans `.chezmoiscripts/`), seulement
 | après : applis KDE du démarrage (Xwayland Video Bridge) réservées à Plasma | sauf headless | | |
 | après : polices JetBrains Mono (Nerd Font) | perso, sauf headless | perso, sauf headless | Ubuntu : perso, sauf headless |
 | après `011` : réglages GNOME (thème sombre, police, curseur, clavier, raccourcis) | | | Ubuntu, sauf headless |
+| après `012` : portable : powertop, fwupd, thermald (Intel), démon de profils d'énergie, état de la batterie | portable | | Ubuntu, portable |
 
 Sur les machines **headless**, ni kitty ni le bureau ne sont installés, et les configs de bureau (niri, sway, waybar, fuzzel, mako…) ne sont pas déposées.
 
@@ -145,6 +146,7 @@ Définis dans `.chezmoi.toml.tmpl`, utilisables dans les templates (`{{ .persona
 | `headless` | Pas d'écran (pas de kitty, xclip…) | question au premier lancement |
 | `ephemeral` | VM / conteneur (pas de `chsh`) | question, ou auto (Codespaces, conteneurs, utilisateurs `root`/`debian`/`ubuntu`/`vagrant`) |
 | `osid` | `linux-fedora`, `linux-arch`, `linux-debian`… | automatique |
+| `laptop` | Portable (gestion d'énergie, commande `batterie`) | automatique : type de châssis DMI, sinon présence d'une batterie |
 
 ## Étapes manuelles
 
@@ -214,6 +216,16 @@ sudo apt install ./icaclient_*_amd64.deb
 
 - USB : règles dans `/opt/Citrix/ICAClient/usb.conf` ; brancher le périphérique quand la fenêtre Citrix a le focus (ou `DesktopApplianceMode=True` dans `~/.ICAClient/wfclient.ini`). La redirection doit aussi être autorisée côté serveur.
 - Erreur SSL au lancement : copier le certificat racine de l'entreprise dans `/opt/Citrix/ICAClient/keystore/cacerts/`, puis `sudo /opt/Citrix/ICAClient/util/ctx_rehash`.
+
+### Portable (ThinkPad T14) : batterie
+
+Le script `012` garde le démon de profils d'énergie de la distro (**power-profiles-daemon** sur Ubuntu, **tuned-ppd** sur Fedora) : c'est lui que pilote le menu batterie de GNOME. **Ne pas installer TLP** en plus, les deux se battent pour les mêmes réglages.
+
+- `batterie` : usure (capacité actuelle / d'origine), cycles, seuils de charge, consommation en watts, profil actif.
+- `powerprofilesctl set power-saver` (ou menu batterie de GNOME) : mode économie. GNOME y passe tout seul quand la batterie est faible.
+- `sudo powertop` : ce qui consomme, onglet « Tunables » pour les réglages manquants (ne pas lancer `--auto-tune` au démarrage : il met souris et claviers USB en veille).
+- Firmware : `fwupdmgr get-updates` puis `fwupdmgr update` (BIOS, contrôleur de batterie, SSD, Thunderbolt via LVFS). Brancher le secteur avant.
+- Seuils de charge (garder la batterie entre 75 et 80 % quand le portable reste branché) : GNOME, Paramètres › Énergie › « Préserver la santé de la batterie ».
 
 ### Arch : bureau niri + noctalia
 
