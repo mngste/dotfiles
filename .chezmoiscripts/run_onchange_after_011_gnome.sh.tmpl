@@ -7,6 +7,13 @@ set -eu
 # dans GNOME entre-temps sont conservés jusque-là.
 command -v gsettings >/dev/null 2>&1 || exit 0
 
+# Night Light (éclairage nocturne) : valeurs à modifier ici
+nuit_active=true          # false pour le couper
+nuit_auto=false           # false : horaires ci-dessous ; true : du coucher au lever du soleil (active la localisation)
+nuit_debut=20.0           # heure de début (20.5 = 20 h 30)
+nuit_fin=7.0              # heure de fin
+nuit_temperature=4000     # en kelvins : 1700 (très orangé) à 4700 (léger) ; GNOME par défaut : 2700
+
 # Apparence
 gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
 gsettings set org.gnome.desktop.interface monospace-font-name 'JetBrainsMono Nerd Font 11'
@@ -16,6 +23,16 @@ if [ -d "$HOME/.local/share/icons/Bibata-Modern-Classic" ]; then
 fi
 gsettings set org.gnome.desktop.background picture-uri-dark "file://$HOME/.local/share/backgrounds/wallpaper.jpg"
 gsettings set org.gnome.desktop.background picture-uri "file://$HOME/.local/share/backgrounds/wallpaper.jpg"
+
+# Night Light ; l'horaire automatique a besoin de la localisation (GeoClue)
+gsettings set org.gnome.settings-daemon.plugins.color night-light-enabled "$nuit_active"
+gsettings set org.gnome.settings-daemon.plugins.color night-light-schedule-automatic "$nuit_auto"
+gsettings set org.gnome.settings-daemon.plugins.color night-light-schedule-from "$nuit_debut"
+gsettings set org.gnome.settings-daemon.plugins.color night-light-schedule-to "$nuit_fin"
+gsettings set org.gnome.settings-daemon.plugins.color night-light-temperature "uint32 $nuit_temperature"
+if [ "$nuit_active" = true ] && [ "$nuit_auto" = true ]; then
+    gsettings set org.gnome.system.location enabled true
+fi
 
 # Clavier comme sous Sway : us / us-intl, Caps Lock = Ctrl
 gsettings set org.gnome.desktop.input-sources sources "[('xkb', 'us'), ('xkb', 'us+intl')]"
