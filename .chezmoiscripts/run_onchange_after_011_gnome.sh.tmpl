@@ -9,9 +9,9 @@ command -v gsettings >/dev/null 2>&1 || exit 0
 
 # Night Light (éclairage nocturne) : valeurs à modifier ici
 nuit_active=true          # false pour le couper
-nuit_auto=true            # true : du coucher au lever du soleil ; false : horaires ci-dessous
-nuit_debut=20.0           # heure de début si nuit_auto=false (20.5 = 20 h 30)
-nuit_fin=7.0              # heure de fin si nuit_auto=false
+nuit_auto=false           # false : horaires ci-dessous ; true : du coucher au lever du soleil (active la localisation)
+nuit_debut=20.0           # heure de début (20.5 = 20 h 30)
+nuit_fin=7.0              # heure de fin
 nuit_temperature=4000     # en kelvins : 1700 (très orangé) à 4700 (léger) ; GNOME par défaut : 2700
 
 # Apparence

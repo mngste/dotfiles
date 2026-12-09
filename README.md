@@ -209,18 +209,18 @@ Installer **Ubuntu 26.04 LTS** (bureau GNOME par défaut), puis la commande d'in
 
 Clavier us / us-intl, Caps Lock = Ctrl, thème sombre, curseur Bibata, fond d'écran Tokyo Night. Pour du tiling, installer une extension (Tiling Shell ou Forge) depuis le **Gestionnaire d'extensions**.
 
-**Night Light** (écran plus chaud le soir) : activé, du coucher au lever du soleil, à **4000 K**. Les valeurs se changent en haut du script `011`, puis `chezmoi apply` :
+**Night Light** (écran plus chaud le soir) : activé de **20 h à 7 h**, à **4000 K**. Les valeurs se changent en haut du script `011`, puis `chezmoi apply` :
 
 | Variable | Défaut | Rôle |
 |---|---|---|
 | `nuit_active` | `true` | `false` pour couper Night Light |
-| `nuit_auto` | `true` | horaire du coucher au lever du soleil ; `false` pour l'horaire fixe ci-dessous |
+| `nuit_auto` | `false` | `true` pour suivre le coucher et le lever du soleil au lieu de l'horaire fixe |
 | `nuit_debut` / `nuit_fin` | `20.0` / `7.0` | horaire fixe, en heures décimales (`21.5` = 21 h 30) |
 | `nuit_temperature` | `4000` | en kelvins, de 1700 (très orangé) à 4700 (léger) ; GNOME propose 2700 par défaut |
 
-L'horaire automatique a besoin de la position : le script active les **services de localisation** de GNOME (Paramètres › Confidentialité › Localisation). Pour ne pas les activer, passer `nuit_auto=false`.
+Avec `nuit_auto=true`, GNOME a besoin de la position : le script active alors les **services de localisation** (Paramètres › Confidentialité › Localisation). Avec l'horaire fixe, il n'y touche pas.
 
-Le script ne repasse que quand il change : un réglage fait à la main dans GNOME (Paramètres › Écrans › Éclairage nocturne) reste en place jusque-là. Pour voir la teinte tout de suite, en journée : Paramètres › Écrans › Éclairage nocturne, horaire « Manuel » de 0:00 à 23:59, puis revenir à « Du coucher au lever du soleil ».
+Le script ne repasse que quand il change : un réglage fait à la main dans GNOME (Paramètres › Écrans › Éclairage nocturne) reste en place jusque-là. Pour voir la teinte tout de suite, en journée : Paramètres › Écrans › Éclairage nocturne, horaire de 0:00 à 23:59, puis remettre 20:00 à 7:00.
 
 **Citrix Workspace** (supporté officiellement sur Ubuntu 26.04, redirection USB comprise) : les prérequis sont installés par le script `000`. Télécharger le `.deb` « Debian/Ubuntu » (x86_64) sur citrix.com, puis :
 
