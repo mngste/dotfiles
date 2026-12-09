@@ -203,9 +203,24 @@ Installer **Ubuntu 26.04 LTS** (bureau GNOME par défaut), puis la commande d'in
 | Raccourci | Action |
 |---|---|
 | `Super+Entrée` | kitty |
-| `Super+1…9` / `Super+Shift+1…9` | Aller sur l'espace 1…9 / y envoyer la fenêtre (9 espaces fixes) |
+| `Super+D` | Liste des applis (taper pour chercher, comme fuzzel) |
+| `Super+B` / `Super+Shift+B` | Navigateur par défaut / Brave |
+| `Super+E` | Fichiers |
+| `Super+V` | Historique du presse-papiers (extension Clipboard Indicator) |
+| `Impr` / `Shift+Impr` / `Super+Impr` | Capture d'une zone (outil GNOME) / de l'écran / de la fenêtre (`Images/Captures d'écran` + presse-papiers) |
 | `Super+Q` | Fermer la fenêtre |
-| `Super+E` / `Super+B` | Fichiers / navigateur |
+| `Super+F` | Plein écran |
+| `Super+1…9` / `Super+Shift+1…9` | Aller sur l'espace 1…9 / y envoyer la fenêtre (9 espaces fixes) |
+| `Super+Ctrl+Shift+←/→/↑/↓` | Envoyer la fenêtre sur l'écran voisin (`Super+Shift+flèche` marche aussi) |
+| `Super+Shift+E` | Fenêtre Redémarrer / Éteindre |
+| `Super+Alt+L` (ou `Super+L`) | Verrouiller |
+| `Super+M` | Notifications et agenda (GNOME le met aussi sur `Super+V`, repris pour le presse-papiers) |
+
+Le dock d'Ubuntu lance ses applis avec `Super+1…9` : le script coupe ces raccourcis pour garder les espaces de travail.
+
+Sans équivalent GNOME (sans extension de tiling) : `Super+H/J/K/L` (focus / déplacement en tuiles ; sous GNOME `Super+H` réduit, `Super+L` verrouille), `Super+Tab` (GNOME : changer d'appli ; pas d'aller-retour entre deux espaces), passer le focus sur l'autre écran, envoyer un espace entier sur un autre écran (les espaces GNOME couvrent tous les écrans, l'écran secondaire reste fixe).
+
+**Presse-papiers** : cliphist ne marche pas sous GNOME. Le script télécharge l'extension **Clipboard Indicator** sur extensions.gnome.org, l'active et la met sur `Super+V` ; elle apparaît **à la prochaine connexion**. Si le téléchargement échoue (pas de réseau, pas encore de version pour ce GNOME) : l'installer dans le **Gestionnaire d'extensions**, puis dans ses réglages mettre « Toggle the menu » sur `Super+V`.
 
 Clavier us / us-intl, Caps Lock = Ctrl, thème sombre, curseur Bibata, fond d'écran Tokyo Night. Pour du tiling, installer une extension (Tiling Shell ou Forge) depuis le **Gestionnaire d'extensions**.
 
