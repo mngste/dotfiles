@@ -2,7 +2,8 @@
 #!/bin/sh
 set -eu
 
-# Réglages GNOME (Ubuntu) : thème sombre, police, curseur, clavier, raccourcis.
+# Réglages GNOME (Ubuntu) : thème sombre, police, curseur, clavier, raccourcis,
+# historique du presse-papiers (extension Clipboard Indicator).
 # Relancé seulement quand ce fichier change ; les réglages faits à la main
 # dans GNOME entre-temps sont conservés jusque-là.
 command -v gsettings >/dev/null 2>&1 || exit 0
@@ -21,25 +22,97 @@ gsettings set org.gnome.desktop.background picture-uri "file://$HOME/.local/shar
 gsettings set org.gnome.desktop.input-sources sources "[('xkb', 'us'), ('xkb', 'us+intl')]"
 gsettings set org.gnome.desktop.input-sources xkb-options "['ctrl:nocaps']"
 
-# Raccourcis repris de Sway/niri
-gsettings set org.gnome.desktop.wm.keybindings close "['<Super>q']"
-gsettings set org.gnome.settings-daemon.plugins.media-keys home "['<Super>e']"
-gsettings set org.gnome.settings-daemon.plugins.media-keys www "['<Super>b']"
+# Raccourcis repris de Sway/niri (dot_config/sway/config.d/60-bindings-perso.conf)
+wm=org.gnome.desktop.wm.keybindings
+mk=org.gnome.settings-daemon.plugins.media-keys
+gsettings set $wm close "['<Super>q']"
+gsettings set $wm toggle-fullscreen "['<Super>f']"
+gsettings set $mk home "['<Super>e']"
+gsettings set $mk www "['<Super>b']"
+# Super+Alt+L verrouille, en plus de Super+L (défaut GNOME)
+gsettings set $mk screensaver "['<Super>l', '<Super><Alt>l']"
+# Super+D : liste des applis, on tape pour chercher (comme fuzzel) ;
+# Ubuntu y met « afficher le bureau », qu'on libère
+gsettings set $wm show-desktop "[]"
+gsettings set org.gnome.shell.keybindings toggle-application-view "['<Super>d']"
+
+# Espaces de travail : Super+N y aller, Super+Shift+N y envoyer la fenêtre
 for i in 1 2 3 4 5 6 7 8 9; do
-    # Super+N : aller sur l'espace N ; Super+Shift+N : y envoyer la fenêtre
     gsettings set org.gnome.shell.keybindings "switch-to-application-$i" "[]"
-    gsettings set org.gnome.desktop.wm.keybindings "switch-to-workspace-$i" "['<Super>$i']"
-    gsettings set org.gnome.desktop.wm.keybindings "move-to-workspace-$i" "['<Super><Shift>$i']"
+    gsettings set $wm "switch-to-workspace-$i" "['<Super>$i']"
+    gsettings set $wm "move-to-workspace-$i" "['<Super><Shift>$i']"
 done
 gsettings set org.gnome.mutter dynamic-workspaces false
 gsettings set org.gnome.desktop.wm.preferences num-workspaces 9
+# Le dock d'Ubuntu prend aussi Super+N (lancer l'appli N du dock) : on coupe
+if gsettings list-keys org.gnome.shell.extensions.dash-to-dock >/dev/null 2>&1; then
+    gsettings set org.gnome.shell.extensions.dash-to-dock hot-keys false
+fi
 
-# Super+Entrée : kitty
-base=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/kitty/
-gsettings set org.gnome.settings-daemon.plugins.media-keys custom-keybindings "['$base']"
-gsettings set "org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:$base" name 'kitty'
-gsettings set "org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:$base" command 'kitty'
-gsettings set "org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:$base" binding '<Super>Return'
+# Écrans : Super+Ctrl+Shift+flèche envoie la fenêtre sur l'écran voisin
+# (Super+Shift+flèche, le défaut GNOME, marche toujours)
+for d in left right up down; do
+    D=$(printf '%s' "$d" | sed 's/./\U&/')
+    gsettings set $wm "move-to-monitor-$d" "['<Super><Shift>$D', '<Super><Control><Shift>$D']"
+done
+
+# Captures : Impr = zone (outil GNOME), Shift+Impr = écran (défauts GNOME) ;
+# Super+Impr = fenêtre, en plus d'Alt+Impr. Fichier dans Images/Captures
+# d'écran + presse-papiers.
+gsettings set org.gnome.shell.keybindings screenshot-window "['<Alt>Print', '<Super>Print']"
+
+# Super+V : historique du presse-papiers (extension Clipboard Indicator, plus bas) ;
+# GNOME y met la liste des notifications, qui reste sur Super+M
+gsettings set org.gnome.shell.keybindings toggle-message-tray "['<Super>m']"
+
+# Raccourcis qui lancent une commande
+customs=""
+raccourci() { # nom, commande, touches
+    path=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/$1/
+    customs="$customs${customs:+, }'$path'"
+    gsettings set "$mk.custom-keybinding:$path" name "$1"
+    gsettings set "$mk.custom-keybinding:$path" command "$2"
+    gsettings set "$mk.custom-keybinding:$path" binding "$3"
+}
+raccourci kitty 'kitty' '<Super>Return'
+raccourci brave 'brave-browser' '<Super><Shift>b'
+# Super+Shift+E : fenêtre Redémarrer / Éteindre de GNOME
+raccourci alimentation 'gnome-session-quit --power-off' '<Super><Shift>e'
+gsettings set $mk custom-keybindings "[$customs]"
+
+# Historique du presse-papiers : cliphist ne marche pas sous GNOME (pas de
+# protocole wlr-data-control), on installe l'extension Clipboard Indicator
+# depuis extensions.gnome.org. Active à la prochaine connexion.
+ext=clipboard-indicator@tudmotu.com
+extdir="$HOME/.local/share/gnome-shell/extensions/$ext"
+if [ ! -d "$extdir" ] && command -v gnome-extensions >/dev/null 2>&1 \
+    && command -v curl >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
+    version=$(gnome-shell --version | awk '{print $3}' | cut -d. -f1)
+    url=$(curl -fsS "https://extensions.gnome.org/extension-info/?uuid=$ext&shell_version=$version" \
+        | python3 -c 'import json,sys; print(json.load(sys.stdin)["download_url"])' 2>/dev/null) || url=""
+    if [ -n "$url" ]; then
+        zip=$(mktemp --suffix=.zip)
+        curl -fsSL "https://extensions.gnome.org$url" -o "$zip" \
+            && gnome-extensions install --force "$zip" \
+            || echo "Clipboard Indicator : installation impossible, à faire dans le Gestionnaire d'extensions"
+        rm -f "$zip"
+    else
+        echo "Clipboard Indicator : pas de version pour GNOME $version, à installer dans le Gestionnaire d'extensions"
+    fi
+fi
+if [ -d "$extdir/schemas" ]; then
+    [ -f "$extdir/schemas/gschemas.compiled" ] || glib-compile-schemas "$extdir/schemas"
+    # Activer (sans doublon) puis Super+V pour ouvrir l'historique
+    actives=$(gsettings get org.gnome.shell enabled-extensions)
+    case "$actives" in
+        *"'$ext'"*) ;;
+        "@as []"|"[]") gsettings set org.gnome.shell enabled-extensions "['$ext']" ;;
+        *) gsettings set org.gnome.shell enabled-extensions "${actives%]}, '$ext']" ;;
+    esac
+    ci="gsettings --schemadir $extdir/schemas"
+    $ci set org.gnome.shell.extensions.clipboard-indicator enable-keybindings true || true
+    $ci set org.gnome.shell.extensions.clipboard-indicator toggle-menu "['<Super>v']" || true
+fi
 
 # kitty comme terminal par défaut (Ctrl+Alt+T, « Ouvrir dans un terminal »)
 if command -v kitty >/dev/null 2>&1; then
