@@ -132,6 +132,7 @@ Lancés automatiquement par `chezmoi apply` (dans `.chezmoiscripts/`), seulement
 | après : polices JetBrains Mono (Nerd Font) | perso, sauf headless | perso, sauf headless | Ubuntu : perso, sauf headless |
 | après `011` : réglages GNOME (thème sombre, police, curseur, clavier, raccourcis) | | | Ubuntu, sauf headless |
 | après `012` : portable : powertop, fwupd, thermald (Intel), démon de profils d'énergie, état de la batterie | portable | | Ubuntu, portable |
+| après `013` : Timeshift, instantanés du système (5 quotidiens + 3 hebdo, `/home` exclu) | | | Ubuntu, sauf headless/ephemeral |
 
 Sur les machines **headless**, ni kitty ni le bureau ne sont installés, et les configs de bureau (niri, sway, waybar, fuzzel, mako…) ne sont pas déposées.
 
@@ -216,6 +217,34 @@ sudo apt install ./icaclient_*_amd64.deb
 
 - USB : règles dans `/opt/Citrix/ICAClient/usb.conf` ; brancher le périphérique quand la fenêtre Citrix a le focus (ou `DesktopApplianceMode=True` dans `~/.ICAClient/wfclient.ini`). La redirection doit aussi être autorisée côté serveur.
 - Erreur SSL au lancement : copier le certificat racine de l'entreprise dans `/opt/Citrix/ICAClient/keystore/cacerts/`, puis `sudo /opt/Citrix/ICAClient/util/ctx_rehash`.
+
+### Ubuntu : instantanés du système (Timeshift)
+
+Le script `013` installe **Timeshift** en mode rsync (système en ext4, le défaut d'Ubuntu) et le règle : **5 instantanés quotidiens + 3 hebdomadaires**, système seulement. Le dossier personnel n'est ni sauvegardé ni touché par une restauration : Timeshift sert à revenir en arrière après une mise à jour ou un réglage qui casse le système, **ce n'est pas une sauvegarde des données** (photos, documents : à sauvegarder à part). Les disques de VM (`/var/lib/libvirt/images`) sont exclus aussi.
+
+Disque des instantanés, choisi sur la machine (aucun UUID dans le dépôt) :
+
+1. une partition **étiquetée `timeshift`**, si elle existe ;
+2. sinon le disque déjà choisi dans Timeshift ;
+3. sinon la partition système.
+
+La partition doit être en **ext4** (ou un autre système de fichiers Linux) : le mode rsync utilise des liens physiques, impossible en NTFS ou exFAT. Une première copie prend la taille du système (10 à 20 Go), les suivantes seulement ce qui a changé.
+
+**M920q** : mettre les instantanés sur le HDD de données plutôt que sur le NVMe système, pour qu'ils survivent à une panne du SSD. Avant `chezmoi apply`, sur la partition ext4 du HDD (vérifier le nom avec `lsblk -f`) :
+
+```sh
+sudo e2label /dev/sda1 timeshift   # adapter /dev/sda1
+```
+
+Si le HDD doit aussi être lu depuis Windows, lui faire deux partitions : une NTFS pour les données partagées, une ext4 `timeshift` (30 à 50 Go suffisent).
+
+Au quotidien :
+
+- `sudo timeshift --create --comments "avant mise à jour"` : instantané à la main, avant une grosse mise à jour ;
+- `sudo timeshift --list` : liste ; `sudo timeshift-gtk` : interface (changer de disque, restaurer) ;
+- `sudo timeshift --restore` : restauration (depuis le système, ou depuis une clé live Ubuntu si le système ne démarre plus).
+
+Les quotidiens/hebdos se règlent en haut du script (`quotidiens`, `hebdos`). Le script ne s'occupe ni de Fedora ni d'Arch : Fedora est en btrfs avec une disposition de sous-volumes que Timeshift ne gère pas ; l'équivalent y est **snapper** (+ `btrfs-assistant` pour l'interface). Sur un Ubuntu installé en btrfs avec les sous-volumes `@`/`@home`, le script passe Timeshift en mode btrfs (instantanés sur le disque système).
 
 ### Portable (ThinkPad T14) : batterie
 

@@ -1,0 +1,134 @@
+{{- if and (eq .osid "linux-ubuntu") (not .headless) (not .ephemeral) -}}
+#!/bin/sh
+set -eu
+
+# Timeshift : instantanés du système (rsync), pour revenir en arrière après une
+# mise à jour ou un réglage qui casse le système. Le dossier personnel n'est pas
+# sauvegardé (ni restauré) : ce n'est pas une sauvegarde des données.
+#
+# Disque des instantanés, dans cet ordre :
+#   1. une partition étiquetée « timeshift » (ext4 conseillé), par exemple sur le
+#      HDD de données du M920q : sudo e2label /dev/sdXN timeshift
+#   2. sinon le disque déjà choisi dans Timeshift (on ne le change pas)
+#   3. sinon la partition système
+# Aucun UUID n'est écrit dans le dépôt : il est lu sur la machine.
+
+conf=/etc/timeshift/timeshift.json
+
+# Rétention (à changer ici, le script se relance tout seul)
+quotidiens=5
+hebdos=3
+
+# cron : Timeshift s'en sert pour ses instantanés planifiés (il n'en dépend pas)
+cron_present=false
+for p in cron cronie systemd-cron; do
+    if dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "install ok installed"; then
+        cron_present=true
+    fi
+done
+paquets="timeshift jq"
+[ "$cron_present" = true ] || paquets="$paquets cron"
+# shellcheck disable=SC2086 # liste de paquets, découpage voulu
+sudo apt-get install -y $paquets
+
+# Type de système de fichiers d'un périphérique (vide si inconnu)
+fstype() { lsblk -ndo FSTYPE "$1" 2>/dev/null | head -n1; }
+
+# UUID du conteneur LUKS si le périphérique est déchiffré, sinon vide
+uuid_parent() {
+    if [ "$(lsblk -ndo TYPE "$1" 2>/dev/null)" = crypt ]; then
+        parent=$(lsblk -ndo PKNAME "$1" | head -n1)
+        [ -n "$parent" ] && sudo blkid -s UUID -o value "/dev/$parent" || true
+    fi
+}
+
+# --- Système en btrfs : mode btrfs seulement avec la disposition @ / @home ---
+btrfs=false
+racine=$(findmnt -no SOURCE / | sed 's/\[.*\]$//')
+if [ "$(findmnt -no FSTYPE /)" = btrfs ]; then
+    if [ "$(findmnt -no FSROOT /)" = "/@" ]; then
+        btrfs=true
+    else
+        echo "Timeshift : / est en btrfs sans sous-volume @, configuration laissée à faire dans timeshift-gtk." >&2
+        exit 0
+    fi
+fi
+
+# --- Choix du disque ---
+uuid=""
+parent=""
+if [ "$btrfs" = true ]; then
+    # En mode btrfs, les instantanés restent sur le disque système
+    uuid=$(findmnt -no UUID /)
+    parent=$(uuid_parent "$racine")
+else
+    etiquette=$(sudo blkid -L timeshift 2>/dev/null || true)
+    if [ -n "$etiquette" ]; then
+        case "$(fstype "$etiquette")" in
+            ext4|ext3|xfs|btrfs|f2fs)
+                uuid=$(sudo blkid -s UUID -o value "$etiquette")
+                parent=$(uuid_parent "$etiquette")
+                echo "Timeshift : instantanés sur la partition étiquetée « timeshift » ($etiquette)."
+                ;;
+            *)
+                echo "Timeshift : $etiquette est en $(fstype "$etiquette") ; le mode rsync demande un système de fichiers Linux (ext4). Ignorée." >&2
+                ;;
+        esac
+    fi
+    if [ -z "$uuid" ] && [ -f "$conf" ]; then
+        uuid=$(sudo jq -r '.backup_device_uuid // ""' "$conf")
+        parent=$(sudo jq -r '.parent_device_uuid // ""' "$conf")
+    fi
+    if [ -z "$uuid" ]; then
+        uuid=$(findmnt -no UUID /)
+        parent=$(uuid_parent "$racine")
+        echo "Timeshift : instantanés sur la partition système (étiqueter une partition « timeshift » pour un autre disque)."
+    fi
+fi
+
+# --- Configuration : on part de la config existante pour garder le reste ---
+modele=/etc/timeshift/default.json
+[ -f "$conf" ] && modele=$conf
+[ -f "$modele" ] || modele=/dev/null
+
+tmp=$(mktemp)
+trap 'rm -f "$tmp"' EXIT
+# shellcheck disable=SC2016 # variables jq, pas du shell
+{ sudo cat "$modele" 2>/dev/null || true; } | jq -s \
+    --arg uuid "$uuid" --arg parent "$parent" --arg btrfs "$btrfs" \
+    --arg quotidiens "$quotidiens" --arg hebdos "$hebdos" '
+    (.[0] // {}) + {
+        backup_device_uuid: $uuid,
+        parent_device_uuid: $parent,
+        do_first_run: "false",
+        btrfs_mode: $btrfs,
+        include_btrfs_home_for_backup: "false",
+        include_btrfs_home_for_restore: "false",
+        stop_cron_emails: "true",
+        schedule_monthly: "false",
+        schedule_weekly: "true",
+        schedule_daily: "true",
+        schedule_hourly: "false",
+        schedule_boot: "false",
+        count_weekly: $hebdos,
+        count_daily: $quotidiens
+    }
+    # Dossiers personnels exclus (déjà le défaut de Timeshift, écrit ici pour le dire)
+    # et disques de VM, trop gros pour des instantanés quotidiens
+    | .exclude = (((.exclude // []) + ["/root/**", "/home/*/**", "/var/lib/libvirt/images/**"]) | unique)
+    | .["exclude-apps"] = (.["exclude-apps"] // [])
+' > "$tmp"
+
+sudo install -D -m 644 "$tmp" "$conf"
+
+# Timeshift écrit sa tâche cron en quittant ; --list suffit à la créer.
+sudo timeshift --list --scripted >/dev/null 2>&1 || true
+if [ ! -f /etc/cron.d/timeshift-hourly ]; then
+    echo "SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+MAILTO=\"\"
+0 * * * * root timeshift --check --scripted" | sudo tee /etc/cron.d/timeshift-hourly >/dev/null
+fi
+
+echo "Timeshift : $quotidiens quotidiens + $hebdos hebdomadaires, /home exclu. Premier instantané dans l'heure (ou tout de suite : sudo timeshift --create)."
+{{ end -}}
