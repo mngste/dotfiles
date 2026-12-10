@@ -8,7 +8,14 @@ background_opacity 0.9
 # Flou demandé par kitty : désactivé, il rend la fenêtre opaque/noire sous KDE 6.8.
 # Le flou est géré par niri (window-rule) ou par Better Blur sous KDE.
 background_blur  0
+{{- if eq .osid "linux-ubuntu" }}
+# GNOME : pas de barre de titre côté serveur, kitty dessine la sienne
+# (déplacer, réduire, fermer la fenêtre)
+hide_window_decorations no
+{{- else }}
+# Sway / niri : le gestionnaire de fenêtres s'en occupe, pas de barre de titre
 hide_window_decorations yes
+{{- end }}
 window_padding_width 0
 tab_bar_edge     bottom
 tab_bar_style    powerline
