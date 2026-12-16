@@ -128,6 +128,7 @@ Lancés automatiquement par `chezmoi apply` (dans `.chezmoiscripts/`), seulement
 | après : zsh comme shell par défaut | sauf ephemeral | sauf ephemeral | sauf ephemeral |
 | `009` cliphist (dépôts Fedora, sinon COPR) | sauf headless | | |
 | `010` navigateur Brave (dépôt officiel / AUR `brave-bin`) | sauf headless | sauf headless | Ubuntu, sauf headless |
+| `014` Firefox en .deb (dépôt APT de Mozilla, à la place du Snap) + langue fr | | | Ubuntu, sauf headless |
 | après : applis KDE du démarrage (Xwayland Video Bridge) réservées à Plasma | sauf headless | | |
 | après : polices JetBrains Mono (Nerd Font) | perso, sauf headless | perso, sauf headless | Ubuntu : perso, sauf headless |
 | après `011` : réglages GNOME (thème sombre, police, curseur, clavier, raccourcis, Night Light) | | | Ubuntu, sauf headless |
@@ -245,6 +246,27 @@ sudo apt install ./icaclient_*_amd64.deb
 
 - USB : règles dans `/opt/Citrix/ICAClient/usb.conf` ; brancher le périphérique quand la fenêtre Citrix a le focus (ou `DesktopApplianceMode=True` dans `~/.ICAClient/wfclient.ini`). La redirection doit aussi être autorisée côté serveur.
 - Erreur SSL au lancement : copier le certificat racine de l'entreprise dans `/opt/Citrix/ICAClient/keystore/cacerts/`, puis `sudo /opt/Citrix/ICAClient/util/ctx_rehash`.
+
+### Ubuntu : Firefox (.deb de Mozilla au lieu du Snap)
+
+Ubuntu fournit Firefox en Snap. Le script `014` le remplace par le paquet `.deb` du dépôt officiel de Mozilla, comme le recommande la [doc Mozilla](https://support.mozilla.org/kb/manually-install-firefox-linux). Le script en une ligne de Mozilla (`curl https://linux.firefox.com/ | sh`) fait la même chose mais pose des questions, donc chezmoi ne s'en sert pas. Le script `014` :
+
+- pose la clé du dépôt dans `/etc/apt/keyrings/` (empreinte vérifiée) et le dépôt `/etc/apt/sources.list.d/mozilla.sources` ;
+- donne la priorité 1000 au dépôt Mozilla et bloque le `firefox` d'Ubuntu (`/etc/apt/preferences.d/mozilla`), pour qu'apt ne remette jamais le Snap ;
+- ajoute le dépôt aux mises à jour automatiques (`/etc/apt/apt.conf.d/51unattended-upgrades-firefox`) ;
+- installe `firefox` et `firefox-l10n-fr` ;
+- copie le profil du Snap dans `~/.mozilla/firefox` (seulement si Firefox est fermé et que ce dossier n'existe pas encore) ;
+- remplace Firefox Snap par Firefox .deb dans le dock et comme navigateur par défaut.
+
+**À faire une fois à la main**, après avoir vérifié que Firefox (.deb) a bien repris marque-pages, mots de passe et extensions :
+
+```sh
+# Seulement si le script n'a pas copié le profil (Firefox était ouvert) : fermer Firefox, puis
+mkdir -p ~/.mozilla/firefox && cp -a ~/snap/firefox/common/.mozilla/firefox/. ~/.mozilla/firefox/
+firefox -P                    # choisir le profil si Firefox en ouvre un vide
+
+sudo snap remove firefox      # snapd garde une copie des données : `snap saved`
+```
 
 ### Ubuntu : instantanés du système (Timeshift)
 

@@ -1,0 +1,90 @@
+{{ if and (eq .osid "linux-ubuntu") (not .headless) -}}
+#!/bin/sh
+set -eu
+
+# Firefox : paquet .deb du dépôt APT officiel de Mozilla, à la place du Snap
+# d'Ubuntu (sur Ubuntu, le paquet apt « firefox » ne fait qu'installer le Snap).
+# Même méthode que la doc Mozilla « Manually install Firefox on Linux » ;
+# le script curl | sh de Mozilla (linux.firefox.com) est interactif, donc pas
+# utilisé ici.
+#
+# Le script NE supprime PAS le Snap : voir le README (« Ubuntu : Firefox »).
+
+cle=/etc/apt/keyrings/packages.mozilla.org.asc
+empreinte=35BAA0B33E9EB396F59CA838C0BA5CE6DC6315A3
+
+# Clé de signature du dépôt, vérifiée avant d'être posée
+if [ ! -f "$cle" ]; then
+    tmp=$(mktemp)
+    trap 'rm -f "$tmp"' EXIT
+    curl -fsSL https://packages.mozilla.org/apt/repo-signing-key.gpg -o "$tmp"
+    if ! gpg --show-keys --with-colons "$tmp" 2>/dev/null | grep -q "^fpr:*$empreinte:"; then
+        echo "Firefox : la clé du dépôt Mozilla n'a pas l'empreinte attendue, abandon." >&2
+        exit 1
+    fi
+    sudo install -d -m 0755 /etc/apt/keyrings
+    sudo install -m 0644 "$tmp" "$cle"
+fi
+
+# Dépôt (format deb822, Ubuntu 26.04 et plus récent)
+sudo tee /etc/apt/sources.list.d/mozilla.sources >/dev/null <<SOURCES
+Types: deb
+URIs: https://packages.mozilla.org/apt
+Suites: mozilla
+Components: main
+Signed-By: $cle
+SOURCES
+
+# Priorités : le dépôt Mozilla passe avant Ubuntu (1000 autorise aussi le
+# « retour en arrière » depuis le paquet de transition Snap, numéroté plus haut),
+# et le firefox d'Ubuntu est bloqué pour qu'il ne remette jamais le Snap.
+sudo tee /etc/apt/preferences.d/mozilla >/dev/null <<'PIN'
+Package: *
+Pin: origin packages.mozilla.org
+Pin-Priority: 1000
+
+Package: firefox*
+Pin: release o=Ubuntu
+Pin-Priority: -1
+PIN
+
+# Mises à jour automatiques (unattended-upgrades) aussi pour ce dépôt :
+# les correctifs de sécurité de Firefox arrivent sans attendre.
+sudo tee /etc/apt/apt.conf.d/51unattended-upgrades-firefox >/dev/null <<'UU'
+Unattended-Upgrade::Origins-Pattern {
+    "site=packages.mozilla.org";
+};
+UU
+
+sudo apt-get update
+sudo apt-get install -y --allow-downgrades firefox firefox-l10n-fr
+
+# Profil : copie (sans rien effacer) du profil Snap, si Firefox .deb n'en a pas
+# encore et que Firefox est fermé. Sinon, la commande est dans le README.
+snap_profil="$HOME/snap/firefox/common/.mozilla/firefox"
+if [ -d "$snap_profil" ] && [ ! -e "$HOME/.mozilla/firefox" ]; then
+    if pgrep -x firefox >/dev/null 2>&1; then
+        echo "Firefox est ouvert : profil Snap non copié (voir le README, « Ubuntu : Firefox »)."
+    else
+        mkdir -p "$HOME/.mozilla"
+        cp -a "$snap_profil" "$HOME/.mozilla/firefox"
+        echo "Profil Firefox copié depuis le Snap vers ~/.mozilla/firefox."
+    fi
+fi
+
+# Dock et navigateur par défaut : remplacer l'entrée du Snap par celle du .deb
+if command -v gsettings >/dev/null 2>&1; then
+    favoris=$(gsettings get org.gnome.shell favorite-apps 2>/dev/null || true)
+    case "$favoris" in
+        *"'firefox_firefox.desktop'"*)
+            gsettings set org.gnome.shell favorite-apps \
+                "$(printf '%s' "$favoris" | sed "s/'firefox_firefox.desktop'/'firefox.desktop'/")"
+            ;;
+    esac
+fi
+if command -v xdg-settings >/dev/null 2>&1 &&
+   [ "$(xdg-settings get default-web-browser 2>/dev/null || true)" = firefox_firefox.desktop ]; then
+    xdg-settings set default-web-browser firefox.desktop
+fi
+
+{{ end -}}
