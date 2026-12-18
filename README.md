@@ -255,15 +255,17 @@ Ubuntu fournit Firefox en Snap. Le script `014` le remplace par le paquet `.deb`
 - donne la priorité 1000 au dépôt Mozilla et bloque le `firefox` d'Ubuntu (`/etc/apt/preferences.d/mozilla`), pour qu'apt ne remette jamais le Snap ;
 - ajoute le dépôt aux mises à jour automatiques (`/etc/apt/apt.conf.d/51unattended-upgrades-firefox`) ;
 - installe `firefox` et `firefox-l10n-fr` ;
-- copie le profil du Snap dans `~/.mozilla/firefox` (seulement si Firefox est fermé et que ce dossier n'existe pas encore) ;
+- copie le profil du Snap dans `~/.config/mozilla/firefox`, là où Firefox range ses profils depuis la version 147 (seulement si Firefox est fermé et qu'aucun profil `.deb` n'existe encore, ni là ni dans l'ancien `~/.mozilla/firefox`) ;
 - remplace Firefox Snap par Firefox .deb dans le dock et comme navigateur par défaut.
 
 **À faire une fois à la main**, après avoir vérifié que Firefox (.deb) a bien repris marque-pages, mots de passe et extensions :
 
 ```sh
 # Seulement si le script n'a pas copié le profil (Firefox était ouvert) : fermer Firefox, puis
-mkdir -p ~/.mozilla/firefox && cp -a ~/snap/firefox/common/.mozilla/firefox/. ~/.mozilla/firefox/
-firefox -P                    # choisir le profil si Firefox en ouvre un vide
+# mettre de côté le profil vide éventuellement créé par Firefox .deb
+[ -e ~/.config/mozilla/firefox ] && mv ~/.config/mozilla/firefox ~/.config/mozilla/firefox.vide
+mkdir -p ~/.config/mozilla/firefox && cp -a ~/snap/firefox/common/.mozilla/firefox/. ~/.config/mozilla/firefox/
+firefox -P                    # ou about:profiles : choisir l'ancien profil par défaut
 
 sudo snap remove firefox      # snapd garde une copie des données : `snap saved`
 ```

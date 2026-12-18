@@ -59,16 +59,19 @@ UU
 sudo apt-get update
 sudo apt-get install -y --allow-downgrades firefox firefox-l10n-fr
 
-# Profil : copie (sans rien effacer) du profil Snap, si Firefox .deb n'en a pas
-# encore et que Firefox est fermé. Sinon, la commande est dans le README.
+# Profil : copie (sans rien effacer) du profil Snap, si Firefox .deb n'a encore
+# aucun profil et que Firefox est fermé. Sinon, la commande est dans le README.
+# Depuis Firefox 147, un nouveau profil va dans ~/.config/mozilla/firefox
+# (XDG) ; ~/.mozilla/firefox n'est plus lu que s'il existe déjà.
 snap_profil="$HOME/snap/firefox/common/.mozilla/firefox"
-if [ -d "$snap_profil" ] && [ ! -e "$HOME/.mozilla/firefox" ]; then
+xdg_profil="${XDG_CONFIG_HOME:-$HOME/.config}/mozilla/firefox"
+if [ -d "$snap_profil" ] && [ ! -e "$xdg_profil" ] && [ ! -e "$HOME/.mozilla/firefox" ]; then
     if pgrep -x firefox >/dev/null 2>&1; then
         echo "Firefox est ouvert : profil Snap non copié (voir le README, « Ubuntu : Firefox »)."
     else
-        mkdir -p "$HOME/.mozilla"
-        cp -a "$snap_profil" "$HOME/.mozilla/firefox"
-        echo "Profil Firefox copié depuis le Snap vers ~/.mozilla/firefox."
+        mkdir -p "$xdg_profil"
+        cp -a "$snap_profil/." "$xdg_profil/"
+        echo "Profil Firefox copié depuis le Snap vers $xdg_profil."
     fi
 fi
 
