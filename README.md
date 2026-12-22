@@ -131,7 +131,7 @@ Lancés automatiquement par `chezmoi apply` (dans `.chezmoiscripts/`), seulement
 | `014` Firefox en .deb (dépôt APT de Mozilla, à la place du Snap) + langue fr | | | Ubuntu, sauf headless |
 | après : applis KDE du démarrage (Xwayland Video Bridge) réservées à Plasma | sauf headless | | |
 | après : polices JetBrains Mono (Nerd Font) | perso, sauf headless | perso, sauf headless | Ubuntu : perso, sauf headless |
-| après `011` : réglages GNOME (thème sombre, police, curseur, clavier, raccourcis, Night Light) | | | Ubuntu, sauf headless |
+| après `011` : réglages GNOME (thème sombre, police, curseur, clavier, raccourcis, Night Light, extensions Clipboard Indicator et Tiling Shell) | | | Ubuntu, sauf headless |
 | après `012` : portable : powertop, fwupd, thermald (Intel), démon de profils d'énergie, état de la batterie | portable | | Ubuntu, portable |
 | après `013` : Timeshift, instantanés du système (5 quotidiens + 3 hebdo, `/home` exclu) | | | Ubuntu, sauf headless/ephemeral |
 
@@ -212,6 +212,7 @@ Installer **Ubuntu 26.04 LTS** (bureau GNOME par défaut), puis la commande d'in
 | `Super+Q` | Fermer la fenêtre |
 | `Super+F` | Plein écran |
 | `Super+1…9` / `Super+Shift+1…9` | Aller sur l'espace 1…9 / y envoyer la fenêtre (9 espaces fixes) |
+| `Super+←/→/↑/↓` | Déplacer la fenêtre de tuile en tuile (extension Tiling Shell) |
 | `Super+Ctrl+Shift+←/→/↑/↓` | Envoyer la fenêtre sur l'écran voisin (`Super+Shift+flèche` marche aussi) |
 | `Super+Shift+E` | Fenêtre Redémarrer / Éteindre |
 | `Super+Alt+L` (ou `Super+L`) | Verrouiller |
@@ -219,11 +220,13 @@ Installer **Ubuntu 26.04 LTS** (bureau GNOME par défaut), puis la commande d'in
 
 Le dock d'Ubuntu lance ses applis avec `Super+1…9` : le script coupe ces raccourcis pour garder les espaces de travail.
 
-Sans équivalent GNOME (sans extension de tiling) : `Super+H/J/K/L` (focus / déplacement en tuiles ; sous GNOME `Super+H` réduit, `Super+L` verrouille), `Super+Tab` (GNOME : changer d'appli ; pas d'aller-retour entre deux espaces), passer le focus sur l'autre écran, envoyer un espace entier sur un autre écran (les espaces GNOME couvrent tous les écrans, l'écran secondaire reste fixe).
+Non repris de Sway : `Super+H/J/K/L` (focus / déplacement en tuiles ; sous GNOME `Super+H` réduit, `Super+L` verrouille), `Super+Tab` (GNOME : changer d'appli ; pas d'aller-retour entre deux espaces), passer le focus sur l'autre écran, envoyer un espace entier sur un autre écran (les espaces GNOME couvrent tous les écrans, l'écran secondaire reste fixe).
 
 **Presse-papiers** : cliphist ne marche pas sous GNOME. Le script télécharge l'extension **Clipboard Indicator** sur extensions.gnome.org, l'active et la met sur `Super+V` ; elle apparaît **à la prochaine connexion**. Si le téléchargement échoue (pas de réseau, pas encore de version pour ce GNOME) : l'installer dans le **Gestionnaire d'extensions**, puis dans ses réglages mettre « Toggle the menu » sur `Super+V`.
 
-Clavier us / us-intl, Caps Lock = Ctrl, thème sombre, curseur Bibata, fond d'écran Tokyo Night. Pour du tiling, installer une extension (Tiling Shell ou Forge) depuis le **Gestionnaire d'extensions**.
+**Tuiles** : le script installe et active de la même façon **Tiling Shell**, sans toucher à ses réglages (dispositions, marges… se changent depuis son icône dans la barre du haut). Une version déjà installée à la main est gardée avec ses réglages. **Tiling Assistant**, l'extension d'Ubuntu qui prend les mêmes raccourcis, est désactivée dès que Tiling Shell est en place ; pour y revenir, échanger les deux dans le **Gestionnaire d'extensions**.
+
+Clavier us / us-intl, Caps Lock = Ctrl, thème sombre, curseur Bibata, fond d'écran Tokyo Night.
 
 **Night Light** (écran plus chaud le soir) : activé de **20 h à 7 h**, à **4000 K**. Les valeurs se changent en haut du script `011`, puis `chezmoi apply` :
 

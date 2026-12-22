@@ -3,7 +3,7 @@
 set -eu
 
 # Réglages GNOME (Ubuntu) : thème sombre, police, curseur, clavier, raccourcis,
-# historique du presse-papiers (extension Clipboard Indicator).
+# extensions Clipboard Indicator (presse-papiers) et Tiling Shell (tuiles).
 # Relancé seulement quand ce fichier change ; les réglages faits à la main
 # dans GNOME entre-temps sont conservés jusque-là.
 command -v gsettings >/dev/null 2>&1 || exit 0
@@ -97,38 +97,56 @@ raccourci brave 'brave-browser' '<Super><Shift>b'
 raccourci alimentation 'gnome-session-quit --power-off' '<Super><Shift>e'
 gsettings set $mk custom-keybindings "[$customs]"
 
-# Historique du presse-papiers : cliphist ne marche pas sous GNOME (pas de
-# protocole wlr-data-control), on installe l'extension Clipboard Indicator
-# depuis extensions.gnome.org. Active à la prochaine connexion.
-ext=clipboard-indicator@tudmotu.com
-extdir="$HOME/.local/share/gnome-shell/extensions/$ext"
-if [ ! -d "$extdir" ] && command -v gnome-extensions >/dev/null 2>&1 \
-    && command -v curl >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
-    version=$(gnome-shell --version | awk '{print $3}' | cut -d. -f1)
-    url=$(curl -fsS "https://extensions.gnome.org/extension-info/?uuid=$ext&shell_version=$version" \
-        | python3 -c 'import json,sys; print(json.load(sys.stdin)["download_url"])' 2>/dev/null) || url=""
-    if [ -n "$url" ]; then
-        zip=$(mktemp --suffix=.zip)
-        curl -fsSL "https://extensions.gnome.org$url" -o "$zip" \
-            && gnome-extensions install --force "$zip" \
-            || echo "Clipboard Indicator : installation impossible, à faire dans le Gestionnaire d'extensions"
-        rm -f "$zip"
-    else
-        echo "Clipboard Indicator : pas de version pour GNOME $version, à installer dans le Gestionnaire d'extensions"
+# Extensions prises sur extensions.gnome.org ; actives à la prochaine connexion.
+# Une extension déjà installée (à la main ou non) est gardée telle quelle.
+extensions="$HOME/.local/share/gnome-shell/extensions"
+installer_extension() { # uuid, nom ; échoue si l'extension n'est pas en place
+    dir="$extensions/$1"
+    if [ ! -d "$dir" ] && command -v gnome-extensions >/dev/null 2>&1 \
+        && command -v curl >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
+        version=$(gnome-shell --version | awk '{print $3}' | cut -d. -f1)
+        url=$(curl -fsS "https://extensions.gnome.org/extension-info/?uuid=$1&shell_version=$version" \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["download_url"])' 2>/dev/null) || url=""
+        if [ -n "$url" ]; then
+            zip=$(mktemp --suffix=.zip)
+            { curl -fsSL "https://extensions.gnome.org$url" -o "$zip" \
+                && gnome-extensions install --force "$zip"; } \
+                || echo "$2 : installation impossible, à faire dans le Gestionnaire d'extensions"
+            rm -f "$zip"
+        else
+            echo "$2 : introuvable pour GNOME $version (ou pas de réseau), à installer dans le Gestionnaire d'extensions"
+        fi
     fi
-fi
-if [ -d "$extdir/schemas" ]; then
-    [ -f "$extdir/schemas/gschemas.compiled" ] || glib-compile-schemas "$extdir/schemas"
-    # Activer (sans doublon) puis Super+V pour ouvrir l'historique
-    actives=$(gsettings get org.gnome.shell enabled-extensions)
-    case "$actives" in
-        *"'$ext'"*) ;;
-        "@as []"|"[]") gsettings set org.gnome.shell enabled-extensions "['$ext']" ;;
-        *) gsettings set org.gnome.shell enabled-extensions "${actives%]}, '$ext']" ;;
+    [ -d "$dir/schemas" ] || return 1
+    [ -f "$dir/schemas/gschemas.compiled" ] || glib-compile-schemas "$dir/schemas"
+}
+ajouter_extension() { # clé (enabled-extensions ou disabled-extensions), uuid ; sans doublon
+    liste=$(gsettings get org.gnome.shell "$1")
+    case "$liste" in
+        *"'$2'"*) ;;
+        "@as []"|"[]") gsettings set org.gnome.shell "$1" "['$2']" ;;
+        *) gsettings set org.gnome.shell "$1" "${liste%]}, '$2']" ;;
     esac
-    ci="gsettings --schemadir $extdir/schemas"
+}
+
+# Historique du presse-papiers : cliphist ne marche pas sous GNOME (pas de
+# protocole wlr-data-control), on prend Clipboard Indicator, sur Super+V.
+ext=clipboard-indicator@tudmotu.com
+if installer_extension "$ext" "Clipboard Indicator"; then
+    ajouter_extension enabled-extensions "$ext"
+    ci="gsettings --schemadir $extensions/$ext/schemas"
     $ci set org.gnome.shell.extensions.clipboard-indicator enable-keybindings true || true
     $ci set org.gnome.shell.extensions.clipboard-indicator toggle-menu "['<Super>v']" || true
+fi
+
+# Fenêtres en tuiles : Tiling Shell, avec ses réglages par défaut (Super+flèche
+# déplace la fenêtre de tuile en tuile). Elle remplace Tiling Assistant, fournie
+# et activée par Ubuntu, qui prend les mêmes raccourcis ; on ne coupe celle-ci
+# que si Tiling Shell est bien en place.
+ext=tilingshell@ferrarodomenico.com
+if installer_extension "$ext" "Tiling Shell"; then
+    ajouter_extension enabled-extensions "$ext"
+    ajouter_extension disabled-extensions tiling-assistant@ubuntu.com
 fi
 
 # kitty comme terminal par défaut (Ctrl+Alt+T, « Ouvrir dans un terminal »)
