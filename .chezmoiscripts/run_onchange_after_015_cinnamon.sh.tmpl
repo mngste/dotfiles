@@ -1,0 +1,177 @@
+{{- if and (eq .osid "linux-linuxmint") (not .headless) -}}
+#!/bin/sh
+set -eu
+
+# Réglages Cinnamon (Linux Mint) : l'équivalent du script 011 (GNOME sous Ubuntu).
+# Thème sombre, police, curseur, clavier, raccourcis, Night Light, captures,
+# presse-papiers (CopyQ). Relancé seulement quand ce fichier change ; les réglages
+# faits à la main dans Cinnamon entre-temps sont conservés jusque-là.
+command -v gsettings >/dev/null 2>&1 || exit 0
+if ! gsettings list-keys org.cinnamon.desktop.keybindings >/dev/null 2>&1; then
+    echo "Cinnamon absent (Mint Xfce ou MATE ?) : réglages du bureau ignorés."
+    exit 0
+fi
+
+# Night Light (éclairage nocturne) : valeurs à modifier ici
+nuit_active=true          # false pour le couper
+nuit_mode=manual          # manual : horaires ci-dessous ; auto : du coucher au lever du soleil (d'après le fuseau horaire) ; always
+nuit_debut=20.0           # heure de début (20.5 = 20 h 30)
+nuit_fin=7.0              # heure de fin
+nuit_temperature=4000     # en kelvins ; plus bas = plus orangé ; Cinnamon par défaut : 2700
+
+# Apparence
+theme=Mint-Y-Dark-Aqua
+if [ -d "/usr/share/themes/$theme" ]; then
+    gsettings set org.cinnamon.desktop.interface gtk-theme "$theme"
+    gsettings set org.cinnamon.theme name "$theme"
+fi
+# Applis GTK4/libadwaita, Flatpak, navigateurs : préférence « sombre »
+if gsettings list-keys org.x.apps.portal >/dev/null 2>&1; then
+    gsettings set org.x.apps.portal color-scheme 'prefer-dark'
+fi
+gsettings set org.gnome.desktop.interface monospace-font-name 'JetBrainsMono Nerd Font 11'
+if [ -d "$HOME/.local/share/icons/Bibata-Modern-Classic" ]; then
+    gsettings set org.cinnamon.desktop.interface cursor-theme 'Bibata-Modern-Classic'
+    gsettings set org.cinnamon.desktop.interface cursor-size 24
+fi
+gsettings set org.cinnamon.desktop.background picture-uri "file://$HOME/.local/share/backgrounds/wallpaper.jpg"
+
+# Night Light
+nl=org.cinnamon.settings-daemon.plugins.color
+gsettings set $nl night-light-schedule-mode "$nuit_mode"
+gsettings set $nl night-light-schedule-from "$nuit_debut"
+gsettings set $nl night-light-schedule-to "$nuit_fin"
+gsettings set $nl night-light-temperature "uint32 $nuit_temperature"
+gsettings set $nl night-light-enabled "$nuit_active"
+
+# Clavier comme sous Sway : us / us-intl (Super+Espace pour changer), Caps Lock = Ctrl
+gsettings set org.cinnamon.desktop.input-sources sources "[('xkb', 'us'), ('xkb', 'us+intl')]"
+gsettings set org.cinnamon.desktop.input-sources xkb-options "['ctrl:nocaps']"
+
+# Raccourcis repris de Sway/niri (dot_config/sway/config.d/60-bindings-perso.conf)
+kb=org.cinnamon.desktop.keybindings
+wm=$kb.wm
+mk=$kb.media-keys
+gsettings set $wm close "['<Super>q', '<Alt>F4']"
+gsettings set $wm toggle-fullscreen "['<Super>f']"
+gsettings set $mk home "['<Super>e', 'XF86Explorer']"
+gsettings set $mk www "['<Super>b', 'XF86WWW']"
+# Super+L et Super+Alt+L verrouillent ; Cinnamon met sur Super+L sa console de
+# débogage (Looking Glass), qui reste accessible avec Alt+F2 puis « lg »
+gsettings set $kb looking-glass-keybinding "[]"
+gsettings set $mk screensaver "['<Super>l', '<Super><Alt>l', '<Control><Alt>l', 'XF86ScreenSaver']"
+# Super+Shift+E : fenêtre Redémarrer / Éteindre
+gsettings set $mk shutdown "['<Super><Shift>e', '<Control><Alt>End', 'XF86PowerOff']"
+# Super+D : menu des applis (plus bas) ; Cinnamon y met « afficher le bureau », qu'on libère
+gsettings set $wm show-desktop "[]"
+
+# Espaces de travail : Super+N y aller, Super+Shift+N y envoyer la fenêtre
+for i in 1 2 3 4 5 6 7 8 9; do
+    gsettings set $wm "switch-to-workspace-$i" "['<Super>$i']"
+    gsettings set $wm "move-to-workspace-$i" "['<Super><Shift>$i']"
+done
+gsettings set org.cinnamon.muffin dynamic-workspaces false
+gsettings set org.cinnamon.desktop.wm.preferences num-workspaces 9
+
+# Tuiles : Super+flèche range la fenêtre par moitiés et quarts d'écran (défaut Cinnamon).
+# Écrans : Super+Ctrl+Shift+flèche envoie la fenêtre sur l'écran voisin
+# (Super+Shift+flèche, le défaut Cinnamon, marche toujours)
+for D in Left Right Up Down; do
+    d=$(printf '%s' "$D" | tr '[:upper:]' '[:lower:]')
+    gsettings set $wm "move-to-monitor-$d" "['<Super><Shift>$D', '<Super><Control><Shift>$D']"
+done
+
+# Captures : Impr = zone, Shift+Impr = écran, Super+Impr (ou Alt+Impr) = fenêtre.
+# Enregistrées tout de suite dans Images/Captures + presse-papiers.
+gsettings set $mk area-screenshot "['Print']"
+gsettings set $mk screenshot "['<Shift>Print']"
+gsettings set $mk window-screenshot "['<Alt>Print', '<Super>Print']"
+if gsettings list-keys org.cinnamon.screenshot 2>/dev/null | grep -qx autosave-to-file; then
+    images=$(xdg-user-dir PICTURES 2>/dev/null || true)
+    # xdg-user-dir répond $HOME quand le dossier n'est pas défini
+    if [ -z "$images" ] || [ "${images%/}" = "$HOME" ]; then images="$HOME/Images"; fi
+    mkdir -p "$images/Captures"
+    gsettings set org.cinnamon.screenshot save-directory \
+        "$(python3 -c 'import pathlib,sys; print(pathlib.Path(sys.argv[1]).as_uri())' "$images/Captures")"
+    gsettings set org.cinnamon.screenshot autosave-to-file true
+    gsettings set org.cinnamon.screenshot autosave-to-clipboard true
+fi
+
+# Raccourcis qui lancent une commande. Ceux créés à la main sont gardés.
+# Cinnamon exige un nom qui commence par « custom ».
+raccourci() { # nom, commande, touches
+    path=/org/cinnamon/desktop/keybindings/custom-keybindings/custom-$1/
+    gsettings set "$kb.custom-keybinding:$path" name "$1"
+    gsettings set "$kb.custom-keybinding:$path" command "$2"
+    gsettings set "$kb.custom-keybinding:$path" binding "['$3']"
+    liste=$(gsettings get $kb custom-list)
+    case "$liste" in
+        *"'custom-$1'"*) ;;
+        "@as []"|"[]") gsettings set $kb custom-list "['custom-$1']" ;;
+        *) gsettings set $kb custom-list "${liste%]}, 'custom-$1']" ;;
+    esac
+}
+raccourci kitty 'kitty' '<Super>Return'
+raccourci brave 'brave-browser' '<Super><Shift>b'
+raccourci presse-papiers 'copyq toggle' '<Super>v'
+# Cinnamon ne relit les raccourcis que si custom-list change : comme ses propres
+# Paramètres, on ajoute ou on retire l'entrée neutre __dummy__.
+liste=$(gsettings get $kb custom-list)
+case "$liste" in
+    *", '__dummy__'"*) liste=$(printf '%s' "$liste" | sed "s/, '__dummy__'//") ;;
+    *"'__dummy__', "*) liste=$(printf '%s' "$liste" | sed "s/'__dummy__', //") ;;
+    *) liste="${liste%]}, '__dummy__']" ;;
+esac
+gsettings set $kb custom-list "$liste"
+
+# Réglages des applets : dans des fichiers JSON (un par instance), pas dans gsettings.
+# On écrit le fichier, et on prévient Cinnamon s'il tourne (sinon il l'écraserait).
+regler_applet() { # uuid, clé, valeur (texte JSON)
+    for f in "${XDG_CONFIG_HOME:-$HOME/.config}/cinnamon/spices/$1"/*.json; do
+        [ -f "$f" ] || continue
+        jq -e --arg k "$2" '.[$k] | type == "object" and has("value")' "$f" >/dev/null 2>&1 || continue
+        tmp=$(mktemp)
+        if jq --indent 4 --arg k "$2" --argjson v "$3" '.[$k].value = $v' "$f" > "$tmp"; then
+            cat "$tmp" > "$f"
+            gdbus call --session --dest org.Cinnamon --object-path /org/Cinnamon \
+                --method org.Cinnamon.updateSetting "$1" "$(basename "$f" .json)" "$2" "$3" \
+                >/dev/null 2>&1 || true
+        fi
+        rm -f "$tmp"
+    done
+}
+# Menu des applis : Super seul (défaut) ou Super+D ; on tape pour chercher (comme fuzzel)
+regler_applet menu@cinnamon.org overlay-key '"Super_L::<Super>d"'
+# La liste des fenêtres prend aussi Super+N (lancer l'appli N) : on coupe
+regler_applet grouped-window-list@cinnamon.org super-num-hotkeys false
+{{ if .laptop -}}
+# Portable : pourcentage de batterie dans la barre
+regler_applet power@cinnamon.org labelinfo '"percentage"'
+{{ end }}
+# Historique du presse-papiers : CopyQ (paquet installé par le script 000), lancé
+# avec la session ; Super+V l'ouvre et le ferme.
+if command -v copyq >/dev/null 2>&1; then
+    autostart="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
+    mkdir -p "$autostart"
+    cat > "$autostart/copyq.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=CopyQ
+Comment=Historique du presse-papiers (Super+V)
+Exec=copyq
+Icon=copyq
+Terminal=false
+OnlyShowIn=X-Cinnamon;
+X-GNOME-Autostart-Delay=3
+DESKTOP
+fi
+
+# kitty comme terminal par défaut (Ctrl+Alt+T, « Ouvrir dans un terminal »)
+if command -v kitty >/dev/null 2>&1; then
+    gsettings set org.cinnamon.desktop.default-applications.terminal exec 'kitty'
+    gsettings set org.cinnamon.desktop.default-applications.terminal exec-arg '--'
+    sudo update-alternatives --set x-terminal-emulator "$(command -v kitty)" 2>/dev/null || true
+fi
+
+echo "Cinnamon : réglages appliqués. Se déconnecter puis se reconnecter pour lancer CopyQ et finir d'appliquer le thème."
+{{ end -}}

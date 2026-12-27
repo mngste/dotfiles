@@ -11,7 +11,7 @@ set -eu
 
 sudo pacman -S --needed --noconfirm starship
 
-{{ else if eq .osid "linux-ubuntu" -}}
+{{ else if eq .osid "linux-ubuntu" "linux-linuxmint" -}}
 #!/bin/sh
 set -eu
 

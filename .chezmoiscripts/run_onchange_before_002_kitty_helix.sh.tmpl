@@ -34,7 +34,7 @@ set -eu
 {{ $sudo }}pacman -S --needed --noconfirm yaml-language-server bash-language-server marksman taplo
 {{ end -}}
 
-{{ else if eq .osid "linux-debian" "linux-ubuntu" -}}
+{{ else if eq .osid "linux-debian" "linux-ubuntu" "linux-linuxmint" -}}
 #!/bin/sh
 set -eu
 

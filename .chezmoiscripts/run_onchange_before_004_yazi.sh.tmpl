@@ -12,7 +12,7 @@ set -eu
 
 sudo pacman -S --needed --noconfirm yazi ffmpeg 7zip poppler resvg imagemagick
 
-{{ else if eq .osid "linux-ubuntu" -}}
+{{ else if eq .osid "linux-ubuntu" "linux-linuxmint" -}}
 #!/bin/sh
 set -eu
 

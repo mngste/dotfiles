@@ -1,7 +1,7 @@
 # dotfiles
 
 Mes fichiers de configuration, gérés avec [chezmoi](https://www.chezmoi.io/).
-Testés sur **Fedora** (Sway), **Arch Linux** (bureau niri + noctalia) et **Ubuntu** (bureau GNOME), utilisables aussi sur des serveurs **Debian/Ubuntu**.
+Testés sur **Fedora** (Sway), **Arch Linux** (bureau niri + noctalia) et **Ubuntu** (bureau GNOME), préparés pour **Linux Mint 27** (bureau Cinnamon), utilisables aussi sur des serveurs **Debian/Ubuntu**.
 
 Thème partout : **Tokyo Night** · police : **JetBrainsMono Nerd Font**.
 
@@ -114,26 +114,27 @@ Les noms et IP des machines ne sont pas dans le dépôt. Deux fichiers locaux, n
 
 Lancés automatiquement par `chezmoi apply` (dans `.chezmoiscripts/`), seulement quand leur contenu change.
 
-| Script | Fedora | Arch | Debian/Ubuntu |
+| Script | Fedora | Arch | Debian/Ubuntu/Mint |
 |---|---|---|---|
 | `000` paquets de base (git, fzf, fd, ripgrep, bat, btop, zoxide, zsh…) | ✅ dnf | ✅ pacman | ✅ apt |
-| `000` bureau : Sway + Thunar et archives (Fedora), niri + waybar/fuzzel/mako (Arch), GNOME Tweaks + prérequis Citrix (Ubuntu), gimp | sauf headless | sauf headless | sauf headless |
+| `000` bureau : Sway + Thunar et archives (Fedora), niri + waybar/fuzzel/mako (Arch), GNOME Tweaks + prérequis Citrix (Ubuntu), CopyQ + prérequis Citrix (Mint), gimp | sauf headless | sauf headless | sauf headless |
 | `002` kitty + helix (+ LSP sur machine perso) | ✅ | ✅ | ✅ (kitty sauf headless) |
-| `003` starship | ✅ | ✅ | Ubuntu |
-| `004` yazi | ✅ | ✅ | Ubuntu (binaire GitHub) |
+| `003` starship | ✅ | ✅ | Ubuntu, Mint |
+| `004` yazi | ✅ | ✅ | Ubuntu, Mint (binaire GitHub) |
 | `005` nb | perso | perso | perso |
 | `006` yay (AUR) | | ✅ | |
-| `007` curseurs Bibata | sauf headless | sauf headless | Ubuntu, sauf headless |
+| `007` curseurs Bibata | sauf headless | sauf headless | Ubuntu et Mint, sauf headless |
 | `008` navigateur Helium | sauf headless | | |
 | après : zsh comme shell par défaut | sauf ephemeral | sauf ephemeral | sauf ephemeral |
 | `009` cliphist (dépôts Fedora, sinon COPR) | sauf headless | | |
-| `010` navigateur Brave (dépôt officiel / AUR `brave-bin`) | sauf headless | sauf headless | Ubuntu, sauf headless |
+| `010` navigateur Brave (dépôt officiel / AUR `brave-bin`) | sauf headless | sauf headless | Ubuntu et Mint, sauf headless |
 | `014` Firefox en .deb (dépôt APT de Mozilla, à la place du Snap) + langue fr | | | Ubuntu, sauf headless |
 | après : applis KDE du démarrage (Xwayland Video Bridge) réservées à Plasma | sauf headless | | |
-| après : polices JetBrains Mono (Nerd Font) | perso, sauf headless | perso, sauf headless | Ubuntu : perso, sauf headless |
+| après : polices JetBrains Mono (Nerd Font) | perso, sauf headless | perso, sauf headless | Ubuntu et Mint : perso, sauf headless |
 | après `011` : réglages GNOME (thème sombre, police, curseur, clavier, raccourcis, Night Light, extensions Clipboard Indicator et Tiling Shell) | | | Ubuntu, sauf headless |
-| après `012` : portable : powertop, fwupd, thermald (Intel), démon de profils d'énergie, état de la batterie | portable | | Ubuntu, portable |
-| après `013` : Timeshift, instantanés du système (5 quotidiens + 3 hebdo, `/home` exclu) | | | Ubuntu, sauf headless/ephemeral |
+| après `012` : portable : powertop, fwupd, thermald (Intel), démon de profils d'énergie, état de la batterie | portable | | Ubuntu et Mint, portable |
+| après `013` : Timeshift, instantanés du système (5 quotidiens + 3 hebdo, `/home` exclu) | | | Ubuntu et Mint, sauf headless/ephemeral |
+| après `015` : réglages Cinnamon (thème sombre, police, curseur, clavier, raccourcis, Night Light, captures, CopyQ) | | | Mint, sauf headless |
 
 Sur les machines **headless**, ni kitty ni le bureau ne sont installés, et les configs de bureau (niri, sway, waybar, fuzzel, mako…) ne sont pas déposées.
 
@@ -147,7 +148,7 @@ Définis dans `.chezmoi.toml.tmpl`, utilisables dans les templates (`{{ .persona
 | `work` | Machine de travail | hostname reconnu |
 | `headless` | Pas d'écran (pas de kitty, xclip…) | question au premier lancement |
 | `ephemeral` | VM / conteneur (pas de `chsh`) | question, ou auto (Codespaces, conteneurs, utilisateurs `root`/`debian`/`ubuntu`/`vagrant`) |
-| `osid` | `linux-fedora`, `linux-arch`, `linux-debian`… | automatique |
+| `osid` | `linux-fedora`, `linux-arch`, `linux-debian`, `linux-linuxmint`… | automatique |
 | `laptop` | Portable (gestion d'énergie, commande `batterie`) | automatique : type de châssis DMI, sinon présence d'une batterie |
 
 ## Étapes manuelles
@@ -301,9 +302,51 @@ Au quotidien :
 
 Les quotidiens/hebdos se règlent en haut du script (`quotidiens`, `hebdos`). Le script ne s'occupe ni de Fedora ni d'Arch : Fedora est en btrfs avec une disposition de sous-volumes que Timeshift ne gère pas ; l'équivalent y est **snapper** (+ `btrfs-assistant` pour l'interface). Sur un Ubuntu installé en btrfs avec les sous-volumes `@`/`@home`, le script passe Timeshift en mode btrfs (instantanés sur le disque système).
 
+### Linux Mint : bureau Cinnamon (+ Citrix)
+
+Pour **Linux Mint 27** (base Ubuntu 26.04), édition **Cinnamon**, session par défaut (X11 : ne pas choisir « Cinnamon on Wayland », que Citrix ne supporte pas officiellement).
+
+**Avant d'installer en dual boot** : l'installeur de Mint 27 n'a plus l'option « installer à côté de Windows », le partitionnement se fait à la main. Sauvegarder d'abord, garder la partition Windows et la partition EFI existante (à monter sur `/boot/efi` **sans la formater**), et n'installer que dans l'espace libre ou à la place de l'ancien Linux.
+
+Puis, dans la session Cinnamon (pas en SSH ni en console : les réglages ont besoin du bureau) :
+
+```sh
+sudo apt install curl git
+sh -c "$(curl -fsLS get.chezmoi.io)" -- -b ~/.local/bin init --apply mngste
+```
+
+Mint bloque les Snaps : ne pas installer chezmoi avec `snap` comme sur Ubuntu. À la fin, se déconnecter puis se reconnecter. Le script `015` règle Cinnamon comme le `011` règle GNOME :
+
+| Raccourci | Action |
+|---|---|
+| `Super+Entrée` | kitty |
+| `Super+D` (ou `Super` seul) | Menu des applis (taper pour chercher) |
+| `Super+B` / `Super+Shift+B` | Navigateur par défaut / Brave |
+| `Super+E` | Fichiers (Nemo) |
+| `Super+V` | Historique du presse-papiers (CopyQ) |
+| `Impr` / `Shift+Impr` / `Super+Impr` | Capture d'une zone / de l'écran / de la fenêtre (`Images/Captures` + presse-papiers) |
+| `Super+Q` (ou `Alt+F4`) | Fermer la fenêtre |
+| `Super+F` | Plein écran |
+| `Super+1…9` / `Super+Shift+1…9` | Aller sur l'espace 1…9 / y envoyer la fenêtre |
+| `Super+←/→/↑/↓` | Ranger la fenêtre par moitiés et quarts d'écran (tuiles de Cinnamon) |
+| `Super+Ctrl+Shift+←/→/↑/↓` | Envoyer la fenêtre sur l'écran voisin (`Super+Shift+flèche` marche aussi) |
+| `Super+Shift+E` | Fenêtre Redémarrer / Éteindre |
+| `Super+Alt+L` (ou `Super+L`) | Verrouiller |
+| `Super+Espace` | Clavier us / us-intl |
+
+Différences avec Ubuntu :
+
+- **Tuiles** : Tiling Shell n'existe que pour GNOME. Pour des dispositions en grille, l'extension **gTile** s'installe depuis Paramètres système › Extensions (non installée par le script).
+- **Firefox** : Mint le fournit déjà en `.deb`, le script `014` ne s'applique donc pas.
+- **Night Light** : mêmes valeurs (20 h à 7 h, 4000 K), en haut du script `015`. `nuit_mode` vaut `manual` (horaire fixe), `auto` (coucher et lever du soleil, d'après le fuseau horaire) ou `always`.
+- **Timeshift** : déjà fourni par Mint, le script `013` pose les mêmes réglages que sur Ubuntu.
+- **LMDE** (Mint sur base Debian) a le même identifiant mais n'est pas prévu ici.
+
+**Citrix Workspace** : Mint n'est pas dans la liste des systèmes supportés par Citrix, mais sa base Ubuntu 26.04 y est (à partir de la version 2608). Les prérequis sont installés par le script `000` ; ensuite, même `.deb` et mêmes réglages que dans la section Ubuntu ci-dessus.
+
 ### Portable (ThinkPad T14) : batterie
 
-Le script `012` garde le démon de profils d'énergie de la distro (**power-profiles-daemon** sur Ubuntu, **tuned-ppd** sur Fedora) : c'est lui que pilote le menu batterie de GNOME. **Ne pas installer TLP** en plus, les deux se battent pour les mêmes réglages.
+Le script `012` garde le démon de profils d'énergie de la distro (**power-profiles-daemon** sur Ubuntu et Mint, **tuned-ppd** sur Fedora) : c'est lui que pilote le menu batterie de GNOME ou de Cinnamon. **Ne pas installer TLP** en plus, les deux se battent pour les mêmes réglages.
 
 - `batterie` : usure (capacité actuelle / d'origine), cycles, seuils de charge, consommation en watts, profil actif.
 - `powerprofilesctl set power-saver` (ou menu batterie de GNOME) : mode économie. GNOME y passe tout seul quand la batterie est faible.

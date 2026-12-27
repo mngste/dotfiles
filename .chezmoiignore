@@ -24,6 +24,16 @@ assets
 .config/mako
 .local/bin/capture
 .local/bin/presse-papiers
+{{ else if eq .osid "linux-linuxmint" }}
+# Linux Mint : bureau Cinnamon, pas de niri ni de Sway
+# (le fond d'écran reste : le script 015 le règle dans Cinnamon)
+.config/niri
+.config/sway
+.config/fuzzel
+.config/waybar
+.config/mako
+.local/bin/capture
+.local/bin/presse-papiers
 {{ else if ne .osid "linux-fedora" }}
 # Sway : seulement sur Fedora (s'appuie sur sway-config-fedora)
 .config/sway

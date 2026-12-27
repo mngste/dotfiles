@@ -2,7 +2,7 @@
   Paquets natifs de l'OS (dnf / pacman / apt).
   chezmoi n'est pas dans la liste : il est forcément déjà installé pour lancer ce script.
 */ -}}
-{{ if eq .osid "linux-debian" "linux-raspbian" "linux-ubuntu" "linux-fedora" "linux-arch" -}}
+{{ if eq .osid "linux-debian" "linux-raspbian" "linux-ubuntu" "linux-linuxmint" "linux-fedora" "linux-arch" -}}
 
 {{/* Partout, serveurs compris */ -}}
 {{ $packages := list
@@ -89,6 +89,19 @@
          "gnome-tweaks"
          "gnome-shell-extension-manager"
          "wl-clipboard"
+         "syncthing"
+         "dbus-x11"
+         "gnome-keyring"
+         "libsecret-1-0"
+         "net-tools"
+       ) -}}
+{{   else if eq .osid "linux-linuxmint" -}}
+{{/*   Bureau Cinnamon (celui de Mint, déjà installé).
+       copyq : historique du presse-papiers (Super+V)
+       dbus-x11, gnome-keyring, libsecret-1-0, net-tools : prérequis de Citrix,
+       comme sur Ubuntu 26.04 dont Mint 27 reprend les paquets */ -}}
+{{     $packages = concat $packages (list
+         "copyq"
          "syncthing"
          "dbus-x11"
          "gnome-keyring"
