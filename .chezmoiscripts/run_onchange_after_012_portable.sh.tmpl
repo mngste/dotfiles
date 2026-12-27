@@ -1,4 +1,4 @@
-{{- if and .laptop (not .headless) (eq .osid "linux-ubuntu" "linux-fedora") -}}
+{{- if and .laptop (not .headless) (eq .osid "linux-ubuntu" "linux-linuxmint" "linux-fedora") -}}
 #!/bin/sh
 set -eu
 
@@ -16,7 +16,7 @@ grep -q GenuineIntel /proc/cpuinfo && intel=true
 paquets="powertop fwupd"
 [ "$intel" = true ] && paquets="$paquets thermald"
 
-{{ if eq .osid "linux-ubuntu" -}}
+{{ if eq .osid "linux-ubuntu" "linux-linuxmint" -}}
 if dpkg -s tlp >/dev/null 2>&1; then
     echo "Attention : TLP est installé et entre en conflit avec power-profiles-daemon (sudo apt remove tlp)." >&2
 fi

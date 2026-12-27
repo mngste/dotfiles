@@ -1,4 +1,4 @@
-{{- if and (eq .osid "linux-ubuntu") (not .headless) (not .ephemeral) -}}
+{{- if and (eq .osid "linux-ubuntu" "linux-linuxmint") (not .headless) (not .ephemeral) -}}
 #!/bin/sh
 set -eu
 

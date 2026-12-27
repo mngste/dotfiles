@@ -12,6 +12,9 @@ background_blur  0
 # GNOME : pas de barre de titre côté serveur, kitty dessine la sienne
 # (déplacer, réduire, fermer la fenêtre)
 hide_window_decorations no
+{{- else if eq .osid "linux-linuxmint" }}
+# Cinnamon : barre de titre dessinée par le bureau, comme les autres fenêtres
+hide_window_decorations no
 {{- else }}
 # Sway / niri : le gestionnaire de fenêtres s'en occupe, pas de barre de titre
 hide_window_decorations yes
