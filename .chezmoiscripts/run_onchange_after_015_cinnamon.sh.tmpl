@@ -53,7 +53,9 @@ kb=org.cinnamon.desktop.keybindings
 wm=$kb.wm
 mk=$kb.media-keys
 gsettings set $wm close "['<Super>q', '<Alt>F4']"
-gsettings set $wm toggle-fullscreen "['<Super>f']"
+# Super+F agrandit (ou restaure) la fenêtre, Super+Shift+F la met en plein écran, comme sous niri
+gsettings set $wm toggle-fullscreen "['<Super><Shift>f']"
+gsettings set $wm toggle-maximized "['<Super>f', '<Alt>F10']"
 gsettings set $mk home "['<Super>e', 'XF86Explorer']"
 gsettings set $mk www "['<Super>b', 'XF86WWW']"
 # Super+L et Super+Alt+L verrouillent ; Cinnamon met sur Super+L sa console de
