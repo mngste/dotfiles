@@ -211,7 +211,7 @@ Installer **Ubuntu 26.04 LTS** (bureau GNOME par défaut), puis la commande d'in
 | `Super+V` | Historique du presse-papiers (extension Clipboard Indicator) |
 | `Impr` / `Shift+Impr` / `Super+Impr` | Capture d'une zone (outil GNOME) / de l'écran / de la fenêtre (`Images/Captures d'écran` + presse-papiers) |
 | `Super+Q` | Fermer la fenêtre |
-| `Super+F` | Plein écran |
+| `Super+F` / `Super+Shift+F` | Agrandir ou restaurer la fenêtre / plein écran |
 | `Super+1…9` / `Super+Shift+1…9` | Aller sur l'espace 1…9 / y envoyer la fenêtre (9 espaces fixes) |
 | `Super+←/→/↑/↓` | Déplacer la fenêtre de tuile en tuile (extension Tiling Shell) |
 | `Super+Ctrl+Shift+←/→/↑/↓` | Envoyer la fenêtre sur l'écran voisin (`Super+Shift+flèche` marche aussi) |
@@ -326,7 +326,7 @@ Mint bloque les Snaps : ne pas installer chezmoi avec `snap` comme sur Ubuntu. �
 | `Super+V` | Historique du presse-papiers (CopyQ) |
 | `Impr` / `Shift+Impr` / `Super+Impr` | Capture d'une zone / de l'écran / de la fenêtre (`Images/Captures` + presse-papiers) |
 | `Super+Q` (ou `Alt+F4`) | Fermer la fenêtre |
-| `Super+F` | Plein écran |
+| `Super+F` / `Super+Shift+F` | Agrandir ou restaurer la fenêtre / plein écran |
 | `Super+1…9` / `Super+Shift+1…9` | Aller sur l'espace 1…9 / y envoyer la fenêtre |
 | `Super+←/→/↑/↓` | Ranger la fenêtre par moitiés et quarts d'écran (tuiles de Cinnamon) |
 | `Super+Ctrl+Shift+←/→/↑/↓` | Envoyer la fenêtre sur l'écran voisin (`Super+Shift+flèche` marche aussi) |

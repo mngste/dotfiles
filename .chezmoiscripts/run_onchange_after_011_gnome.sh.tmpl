@@ -43,7 +43,9 @@ gsettings set org.gnome.desktop.input-sources xkb-options "['ctrl:nocaps']"
 wm=org.gnome.desktop.wm.keybindings
 mk=org.gnome.settings-daemon.plugins.media-keys
 gsettings set $wm close "['<Super>q']"
-gsettings set $wm toggle-fullscreen "['<Super>f']"
+# Super+F agrandit (ou restaure) la fenêtre, Super+Shift+F la met en plein écran, comme sous niri
+gsettings set $wm toggle-fullscreen "['<Super><Shift>f']"
+gsettings set $wm toggle-maximized "['<Super>f', '<Alt>F10']"
 gsettings set $mk home "['<Super>e']"
 gsettings set $mk www "['<Super>b']"
 # Super+Alt+L verrouille, en plus de Super+L (défaut GNOME)
